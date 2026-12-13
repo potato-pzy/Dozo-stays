@@ -68,6 +68,11 @@ type FeedUnitType = {
   inventory: {
     total_units: number
     available_units: number
+    /** Beds in rooms that are in service, and beds a new tenant can take. */
+    total_beds?: number
+    available_beds?: number
+    /** True when rooms are shared and let by the bed. */
+    shared?: boolean
   }
   starting_prices: Price[]
   links: { apply: string }
@@ -91,6 +96,8 @@ export type FeedListing = {
   inventory?: {
     total_units: number
     available_units: number
+    total_beds?: number
+    available_beds?: number
   }
   unit_types?: FeedUnitType[]
   whole_property_offering?: {
@@ -240,11 +247,35 @@ function photoAlt(item: GalleryItem): string | null {
   return item.alt?.trim() || item.caption?.trim() || null
 }
 
+/**
+ * "3 of 8 beds left" / "1 of 4 rooms left" / "Fully booked". Shared rooms are
+ * let by the bed, single rooms by the room.
+ */
+export function spacesLeftLabel(
+  left: number,
+  total: number,
+  noun: "bed" | "room",
+): string {
+  if (left <= 0) return "Fully booked"
+  const plural = total === 1 ? noun : `${noun}s`
+  return `${left} of ${total} ${plural} left`
+}
+
+function roomSpaces(unitType: FeedUnitType) {
+  const inv = unitType.inventory
+  // Older app versions only report rooms.
+  const left = inv.available_beds ?? inv.available_units
+  const total = Math.max(inv.total_beds ?? inv.total_units, left)
+  const noun: "bed" | "room" = inv.shared ? "bed" : "room"
+  return { left, total, noun }
+}
+
 function toRoom(unitType: FeedUnitType): RoomType | null {
   const price = choosePrice(unitType.starting_prices)
   if (price === null) return null
 
-  const available = unitType.inventory.available_units
+  const spaces = roomSpaces(unitType)
+  const available = spaces.left
 
   return {
     slug: unitType.slug,
@@ -255,8 +286,9 @@ function toRoom(unitType: FeedUnitType): RoomType | null {
     features: unitType.amenities.map((a) => a.name).slice(0, 2),
     price: price.amount,
     billing: price.billing,
-    availabilityLabel:
-      available > 0 ? `${available} available` : "Fully booked",
+    availabilityLabel: spacesLeftLabel(spaces.left, spaces.total, spaces.noun),
+    totalSpaces: spaces.total,
+    spaceNoun: spaces.noun,
     icon: roomIcon(unitType),
     applyUrl: unitType.links.apply,
     available,
@@ -361,10 +393,22 @@ export function toProperty(
     [listing.type, listing.type_label, listing.name].filter(Boolean).join(" "),
   )
   const from = startingPrice(rooms)
-  const availableUnits = wholeProperty
-    ? (whole?.available ?? 0)
-    : (listing.inventory?.available_units ??
-      rooms.reduce((sum, r) => sum + (r.available ?? 0), 0))
+  // Live availability: free beds (or rooms) across the bookable room types.
+  const unitRooms = rooms.filter((r) => r.spaceNoun !== undefined)
+  const spacesLeft = unitRooms.reduce((sum, r) => sum + (r.available ?? 0), 0)
+  const spacesTotal = unitRooms.reduce(
+    (sum, r) => sum + (r.totalSpaces ?? 0),
+    0,
+  )
+  const noun: "bed" | "room" = unitRooms.some((r) => r.spaceNoun === "bed")
+    ? "bed"
+    : "room"
+  const availableUnits = wholeProperty ? (whole?.available ?? 0) : spacesLeft
+  const availabilityLabel = wholeProperty
+    ? availableUnits > 0
+      ? "Entire home available"
+      : "Fully booked"
+    : spacesLeftLabel(spacesLeft, spacesTotal, noun)
 
   return {
     id: listing.slug,
@@ -400,6 +444,7 @@ export function toProperty(
     rooms,
     applyUrl: listing.links.apply,
     availableUnits,
+    availabilityLabel,
     live: true,
   }
 }

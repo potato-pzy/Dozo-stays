@@ -28,7 +28,11 @@ export type RoomType = {
   icon: "single" | "shared" | "double"
   /** App deep link that starts an application for this room type. */
   applyUrl?: string
+  /** Free beds (shared rooms) or rooms (single rooms) a new tenant can take. */
   available?: number
+  /** All beds or rooms of this type that are in service. */
+  totalSpaces?: number
+  spaceNoun?: "bed" | "room"
   gallery?: string[]
 }
 
@@ -67,7 +71,10 @@ export type Property = {
   rooms: RoomType[]
   /** App deep link that starts an application for this property. */
   applyUrl?: string
+  /** Free beds/rooms across the stay (live listings). */
   availableUnits?: number
+  /** e.g. "7 of 20 beds left" or "Fully booked" (live listings). */
+  availabilityLabel?: string
   /** True when the listing comes from the app's live feed. */
   live?: boolean
 }

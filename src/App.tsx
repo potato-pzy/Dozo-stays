@@ -137,6 +137,18 @@ function FeaturedCard({
             {property.location}
           </p>
         </div>
+        {property.availabilityLabel && (
+          <p
+            data-testid="featured-availability"
+            className={`-mt-4 mb-6 text-sm font-semibold ${
+              (property.availableUnits ?? 0) > 0
+                ? "text-[#2f6b1f]"
+                : "text-[#bb0018]"
+            }`}
+          >
+            {property.availabilityLabel}
+          </p>
+        )}
         <div className="flex gap-4 mb-8 min-h-5">
           {features.map((key) => (
             <div key={key} className="flex gap-1.5 items-center">
@@ -197,6 +209,7 @@ function AppShell() {
   const location = useLocation()
   const navigate = useNavigate()
   const { properties, links, image, status } = useCatalog()
+  const capacity = liveCapacity(properties, status)
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10)
@@ -440,11 +453,14 @@ function AppShell() {
                         </svg>
                       </div>
                       <div className="flex flex-col leading-tight">
-                        <p className="font-['Plus_Jakarta_Sans:Regular'] font-semibold text-[#1b1c1c] text-[13px] leading-[18px]">
-                          Trusted by 2,000+ residents
+                        <p
+                          data-testid="live-capacity"
+                          className="font-['Plus_Jakarta_Sans:Regular'] font-semibold text-[#1b1c1c] text-[13px] leading-[18px]"
+                        >
+                          {capacity.headline}
                         </p>
                         <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#6b6d60] text-[11px] leading-[15px]">
-                          Voted Best Co-living Spaces 2024
+                          {capacity.detail}
                         </p>
                       </div>
                     </div>
@@ -1042,6 +1058,35 @@ function AppShell() {
       </Routes>
     </div>
   )
+}
+
+/**
+ * Real numbers for the hero card, from the live listings: open beds/rooms,
+ * stays and cities. Nothing invented while the listings are loading or the
+ * app is unreachable.
+ */
+function liveCapacity(properties: Property[], status: string) {
+  const live = properties.filter((p) => p.live)
+  if (status !== "live" || live.length === 0) {
+    return {
+      headline: "Fully furnished PG and co-living stays",
+      detail: "See every stay with live room availability",
+    }
+  }
+  const open = live.reduce(
+    (sum, p) => sum + (p.wholeProperty ? 0 : (p.availableUnits ?? 0)),
+    0,
+  )
+  const cities = new Set(live.map((p) => p.city).filter(Boolean)).size
+  const stays = `${live.length} ${live.length === 1 ? "stay" : "stays"}`
+  const where = cities > 1 ? ` in ${cities} cities` : ""
+  return {
+    headline:
+      open > 0
+        ? `${open} ${open === 1 ? "bed" : "beds"} open right now`
+        : "All beds are taken right now",
+    detail: `${stays}${where} · live availability`,
+  }
 }
 
 /** Old #/login links go straight to the app's own login screen. */

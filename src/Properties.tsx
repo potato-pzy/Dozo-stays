@@ -562,6 +562,18 @@ export default function PropertiesPage() {
                       {property.location}
                     </span>
                   </div>
+                  {property.availabilityLabel && (
+                    <p
+                      data-testid="card-availability"
+                      className={`text-xs font-semibold mt-1 ${
+                        (property.availableUnits ?? 0) > 0
+                          ? "text-[#2f6b1f]"
+                          : "text-[#bb0018]"
+                      }`}
+                    >
+                      {property.availabilityLabel}
+                    </p>
+                  )}
                   <div className="flex gap-3 items-center pt-2.5">
                     {property.amenities.map((a) => (
                       <span

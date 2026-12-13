@@ -196,15 +196,16 @@ export default function PropertyDetails() {
   // Illustrative figures only fit the bundled sample stays; the app does not
   // publish an advance amount or nearby places, so live listings omit them.
   const advance = Math.round((bookingPrice * 0.35) / 100) * 100
-  // The food menu is illustrative: only show it where meals are offered.
+  // Live stays show only what the app actually publishes. The food menu,
+  // house rules and nearby places are example content from the design, so
+  // they stay on the bundled sample stays only.
+  const exampleOnlyTabs: ReadonlyArray<typeof tabs[number]> = [
+    "Food Menu",
+    "House Rules",
+    "Nearby",
+  ]
   const visibleTabs = tabs.filter(
-    (tab) =>
-      !(property.live && tab === "Nearby") &&
-      !(
-        property.live &&
-        tab === "Food Menu" &&
-        !property.amenities.includes("food")
-      ),
+    (tab) => !(property.live && exampleOnlyTabs.includes(tab)),
   )
   const initials = property.manager
     .split(" ")
@@ -318,11 +319,12 @@ export default function PropertyDetails() {
                       hasBeds ? "bg-[#434b00]" : "bg-[#bb0018]"
                     }`}
                   />
-                  {!hasBeds
-                    ? "Fully Booked"
-                    : property.wholeProperty
-                      ? "Available"
-                      : "Beds Available"}
+                  {property.availabilityLabel ??
+                    (!hasBeds
+                      ? "Fully Booked"
+                      : property.wholeProperty
+                        ? "Available"
+                        : "Beds Available")}
                 </span>
               </div>
               <h1 className="text-base font-normal text-[#1c1c15] mb-2 [overflow-wrap:anywhere]">
