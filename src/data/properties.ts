@@ -8,11 +8,23 @@ import bedroomImg from "../img/productive & peace/bedroom.png"
 import diningImg from "../img/productive & peace/dining.png"
 import coworkingImg from "../img/productive & peace/coworking.png"
 
+/** How often a price is charged. Bundled sample prices are monthly. */
+export type Billing = {
+  unit: "day" | "week" | "month" | "year"
+  interval: number
+}
+
 export type RoomType = {
+  /** Public slug from the app; samples fall back to the name. */
+  slug?: string
   name: string
   sub: string
-  features: [string, string]
+  features: string[]
   price: number
+  /** Billing period of `price`; missing means monthly. */
+  billing?: Billing
+  /** Text for the availability line, e.g. "3 available" or "Fully booked". */
+  availabilityLabel?: string
   icon: "single" | "shared" | "double"
   /** App deep link that starts an application for this room type. */
   applyUrl?: string
@@ -28,15 +40,28 @@ export type Property = {
   /** City for the Location filter. */
   city: string
   address: string
+  /** "Starts from" price: the lowest monthly room price when there is one. */
   price: number
+  /** Billing period of `price`; missing means monthly. */
+  priceBilling?: Billing
+  /** True when the listing is only rented out as a whole (no rooms/beds). */
+  wholeProperty?: boolean
   badge: string
   badgeColor: string
   badgeType: "coliving" | "ladies"
   amenities: string[]
+  /** Live listings: every amenity with the owner's own name, and the icon
+   * key when this site has an icon for it. */
+  amenityList?: Array<{
+    key: string | null
+    name: string
+  }>
   image: string
   /** Bundled image used when the app's photo cannot be loaded. */
   fallbackImage?: string
   gallery: string[]
+  /** Owner-written alt text / caption per photo URL. */
+  photoAlts?: Record<string, string>
   manager: string
   overview: string
   rooms: RoomType[]
@@ -57,7 +82,42 @@ export const fallbackHouseImages = [
   house6,
 ]
 
-export const formatINR = (n: number) => `₹${n.toLocaleString("en-IN")}`
+/** ₹ with Indian digit grouping; paise only when the amount has them. */
+export const formatINR = (n: number) =>
+  `₹${n.toLocaleString("en-IN", {
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`
+
+export const isMonthly = (billing?: Billing) =>
+  !billing || (billing.unit === "month" && billing.interval === 1)
+
+const SHORT_UNIT: Record<Billing["unit"], string> = {
+  day: "day",
+  week: "wk",
+  month: "mo",
+  year: "yr",
+}
+
+/** "/mo", "/wk", "/day", "/yr" or e.g. "/3 mo". */
+export function perSuffix(billing?: Billing): string {
+  if (!billing) return "/mo"
+  const unit = SHORT_UNIT[billing.unit]
+  return billing.interval === 1 ? `/${unit}` : `/${billing.interval} ${unit}`
+}
+
+/** "PER MONTH", "PER WEEK" or e.g. "PER 3 MONTHS". */
+export function perLabel(billing?: Billing): string {
+  if (!billing) return "PER MONTH"
+  const unit = billing.unit.toUpperCase()
+  return billing.interval === 1
+    ? `PER ${unit}`
+    : `PER ${billing.interval} ${unit}S`
+}
+
+/** Price used to sort and filter by rent: only monthly prices compare. */
+export const monthlyPrice = (p: Property): number | null =>
+  p.price > 0 && isMonthly(p.priceBilling) ? p.price : null
 
 const roomsFor = (base: number): RoomType[] => [
   {

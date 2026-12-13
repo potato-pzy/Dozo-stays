@@ -331,6 +331,7 @@ export default function ChefsTable() {
 
           <div className="relative h-[380px] w-full flex-1 rounded-[24px] shadow-[0_32px_80px_-24px_rgba(0,0,0,0.5)] sm:h-[440px] lg:h-[520px]">
             <img
+              decoding="async"
               alt="Chef plating a fresh meal at Dozo Stays"
               className="absolute inset-0 h-full w-full rounded-[24px] object-cover"
               src={heroImg}
@@ -673,60 +674,16 @@ export default function ChefsTable() {
               </p>
               <div className="flex flex-col gap-3">
                 <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Privacy Policy
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Terms of Service
-                </a>
-                <a
                   href={appUrl("/login")}
                   className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
                 >
                   Resident Portal
                 </a>
                 <a
-                  href="#"
+                  href="#/about"
                   className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
                 >
-                  Contact Support
-                </a>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-5">
-              <p className="font-['Plus_Jakarta_Sans:Regular'] text-xs leading-4 tracking-[1.6px] text-[#c7d92c] uppercase">
-                Stay Connected
-              </p>
-              <div className="flex flex-col gap-3">
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Newsroom
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Careers
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Partnerships
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Instagram
+                  About Us
                 </a>
               </div>
             </div>

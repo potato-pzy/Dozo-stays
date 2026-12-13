@@ -39,6 +39,7 @@ export default function Login() {
             <div className="relative h-[260px] max-w-[420px]">
               <div className="absolute top-0 left-0 w-[200px] rotate-[-6deg] rounded-[12px] bg-[#f6f4e8] p-3 shadow-[0_4px_20px_-2px_rgba(27,28,28,0.1)]">
                 <img
+                  decoding="async"
                   alt="The Urban Oasis"
                   className="h-[130px] w-full rounded-[8px] object-cover"
                   src={card1Img}
@@ -52,6 +53,7 @@ export default function Login() {
               </div>
               <div className="absolute top-0 right-0 w-[200px] rotate-[8deg] rounded-[12px] bg-[#f6f4e8] p-3 shadow-[0_4px_20px_-2px_rgba(27,28,28,0.1)]">
                 <img
+                  decoding="async"
                   alt="Skyline Studio"
                   className="h-[130px] w-full rounded-[8px] object-cover"
                   src={card3Img}
@@ -65,6 +67,7 @@ export default function Login() {
               </div>
               <div className="absolute top-2.5 left-1/2 z-10 w-[200px] -translate-x-1/2 rotate-[2deg] rounded-[12px] bg-[#f6f4e8] p-3 shadow-[0_4px_20px_-2px_rgba(27,28,28,0.1)]">
                 <img
+                  decoding="async"
                   alt="Zen Heights"
                   className="h-[130px] w-full rounded-[8px] object-cover"
                   src={card2Img}
@@ -89,6 +92,8 @@ export default function Login() {
                     }`}
                   >
                     <img
+                      loading="lazy"
+                      decoding="async"
                       alt=""
                       className="h-full w-full object-cover"
                       src={`https://i.pravatar.cc/80?img=${n}`}
@@ -153,23 +158,11 @@ export default function Login() {
               <a
                 href={isSignup ? links.apply : links.login}
                 data-testid={isSignup ? "login-apply" : "login-continue"}
-                className="w-full text-center cursor-pointer rounded-full px-4 py-4 font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 font-bold tracking-[0.4px] text-white uppercase transition-opacity duration-200 hover:opacity-90 bg-[linear-gradient(135deg,#c7d92c_0%,#ffc29a_100%)]"
+                className="w-full text-center cursor-pointer rounded-full px-4 py-4 font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 font-bold tracking-[0.4px] text-[#1b1c1c] uppercase transition-opacity duration-200 hover:opacity-90 bg-[linear-gradient(135deg,#c7d92c_0%,#ffc29a_100%)]"
               >
                 {isSignup ? "Apply for a Stay" : "Continue to Sign In"}
               </a>
             </div>
-
-            {/* Form footer */}
-            <p className="text-center font-['Plus_Jakarta_Sans:Regular'] text-base leading-[26px] text-[#474839]">
-              By continuing you agree to our{" "}
-              <a href="#" className="font-bold text-[#434b00] hover:underline">
-                Terms of Service
-              </a>{" "}
-              &amp;{" "}
-              <a href="#" className="font-bold text-[#434b00] hover:underline">
-                Privacy Policy
-              </a>
-            </p>
 
             <p className="text-center font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#6b6d60]">
               Just browsing?{" "}
@@ -239,60 +232,16 @@ export default function Login() {
               </p>
               <div className="flex flex-col gap-3">
                 <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Privacy Policy
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Terms of Service
-                </a>
-                <a
                   href={appUrl("/login")}
                   className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
                 >
                   Resident Portal
                 </a>
                 <a
-                  href="#"
+                  href="#/about"
                   className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
                 >
-                  Contact Support
-                </a>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-5">
-              <p className="font-['Plus_Jakarta_Sans:Regular'] text-xs leading-4 tracking-[1.6px] text-[#c7d92c] uppercase">
-                Stay Connected
-              </p>
-              <div className="flex flex-col gap-3">
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Newsroom
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Careers
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Partnerships
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
-                >
-                  Instagram
+                  About Us
                 </a>
               </div>
             </div>

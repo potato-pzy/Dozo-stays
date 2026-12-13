@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, Navigate, useParams } from "react-router-dom"
 import {
   MapPin,
@@ -21,13 +21,14 @@ import {
   X,
   LayoutGrid,
   Check,
+  CircleSlash,
   CigaretteOff,
   VolumeX,
   PawPrint,
   Coffee,
   Monitor,
 } from "lucide-react"
-import { formatINR } from "./data/properties"
+import { formatINR, perLabel, perSuffix } from "./data/properties"
 import { applyLink, useCatalog } from "./data/catalog"
 import { FeedImage } from "./components/FeedImage"
 import { appUrl } from "./lib/api"
@@ -148,11 +149,22 @@ export default function PropertyDetails() {
   const property = properties.find((p) => p.id === id)
 
   const [activeTab, setActiveTab] = useState<typeof tabs[number]>("Overview")
-  const [selectedRoom, setSelectedRoom] = useState(0)
+  // Tracked by room slug, so the choice survives rooms appearing or
+  // disappearing in the live feed.
+  const [selectedRoom, setSelectedRoom] = useState<string | null>(null)
   const [stayType, setStayType] = useState("Long Term")
   const [moveIn, setMoveIn] = useState("")
   const [mainPhoto, setMainPhoto] = useState(0)
   const [lightbox, setLightbox] = useState(false)
+
+  useEffect(() => {
+    if (!lightbox) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightbox(false)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [lightbox])
 
   if (!property) {
     // Live slugs only exist once the feed has loaded.
@@ -166,27 +178,49 @@ export default function PropertyDetails() {
     return <Navigate to="/stays" replace />
   }
 
-  const room = property.rooms[Math.min(selectedRoom, property.rooms.length - 1)]
+  const roomKey = (r: typeof property.rooms[number]) => r.slug ?? r.name
+  const isFull = (r: typeof property.rooms[number]) => r.available === 0
+  const room =
+    property.rooms.find((r) => roomKey(r) === selectedRoom) ??
+    property.rooms.find((r) => !isFull(r)) ??
+    property.rooms[0]
+  const roomFull = room !== undefined && isFull(room)
   const bookingPrice = room?.price ?? property.price
+  const bookingBilling = room ? room.billing : property.priceBilling
   const bookUrl = room?.applyUrl ?? property.applyUrl ?? links.apply
   const visitUrl = applyLink(property.applyUrl ?? links.apply, "visit")
   const hasBeds =
     property.availableUnits === undefined || property.availableUnits > 0
+  const altFor = (src: string, generic: string) =>
+    property.photoAlts?.[src] ?? generic
   // Illustrative figures only fit the bundled sample stays; the app does not
   // publish an advance amount or nearby places, so live listings omit them.
   const advance = Math.round((bookingPrice * 0.35) / 100) * 100
-  const visibleTabs = tabs.filter((tab) => !(property.live && tab === "Nearby"))
+  // The food menu is illustrative: only show it where meals are offered.
+  const visibleTabs = tabs.filter(
+    (tab) =>
+      !(property.live && tab === "Nearby") &&
+      !(
+        property.live &&
+        tab === "Food Menu" &&
+        !property.amenities.includes("food")
+      ),
+  )
   const initials = property.manager
     .split(" ")
     .map((w) => w[0])
     .join("")
+  const mainSrc = property.gallery[mainPhoto] ?? property.image
   const thumbs = property.gallery.filter((_, i) => i !== mainPhoto).slice(0, 2)
 
   return (
     <div className="min-h-screen bg-[#fcfaed] pt-16">
       <main className="max-w-[1280px] mx-auto px-6 lg:px-10 pt-8 pb-8 flex flex-col gap-6">
         {/* Breadcrumbs */}
-        <nav aria-label="breadcrumb" className="flex items-center gap-2">
+        <nav
+          aria-label="breadcrumb"
+          className="flex items-center gap-2 min-w-0"
+        >
           <Link
             to="/"
             className="text-[#474839] text-base hover:text-[#1b1c1c] transition-colors"
@@ -201,56 +235,58 @@ export default function PropertyDetails() {
             Properties
           </Link>
           <ChevronRight size={12} className="text-[#474839]" />
-          <span className="font-semibold text-[#1c1c15] text-base">
+          <span className="font-semibold text-[#1c1c15] text-base min-w-0 truncate">
             {property.name}
           </span>
         </nav>
 
         {/* Gallery */}
         <div className="flex flex-col md:flex-row gap-4 h-auto md:h-[420px] lg:h-[480px]">
-          <div className="relative rounded-xl overflow-hidden flex-none w-full md:w-[65%] h-[280px] md:h-full shrink-0">
+          <button
+            type="button"
+            aria-label="Open photo gallery"
+            onClick={() => setLightbox(true)}
+            className={`block relative rounded-xl overflow-hidden flex-none w-full h-[280px] md:h-full shrink-0 cursor-zoom-in ${
+              thumbs.length > 0 ? "md:w-[65%]" : ""
+            }`}
+          >
             <FeedImage
               data-testid="detail-main-photo"
-              src={property.gallery[mainPhoto] ?? property.image}
+              src={mainSrc}
+              loading="eager"
+              fetchPriority="high"
               fallback={property.fallbackImage ?? property.image}
-              alt={`${property.name} exterior`}
+              alt={altFor(mainSrc, `${property.name} exterior`)}
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-black/[0.05] pointer-events-none" />
-          </div>
-          <div className="flex-1 flex flex-row md:flex-col gap-4 h-[160px] md:h-full min-w-0">
-            {thumbs.map((src, i) => (
+          </button>
+          {thumbs.length > 0 && (
+            <div className="relative flex-1 flex flex-row md:flex-col gap-4 h-[160px] md:h-full min-w-0">
+              {thumbs.map((src, i) => (
+                <button
+                  key={src + i}
+                  onClick={() => setMainPhoto(property.gallery.indexOf(src))}
+                  className="relative flex-1 rounded-xl overflow-hidden cursor-pointer group min-w-0"
+                >
+                  <FeedImage
+                    src={src}
+                    fallback={property.fallbackImage ?? property.image}
+                    alt={altFor(src, `${property.name} interior`)}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                  />
+                </button>
+              ))}
               <button
-                key={src + i}
-                onClick={() => setMainPhoto(property.gallery.indexOf(src))}
-                className="relative flex-1 rounded-xl overflow-hidden cursor-pointer group min-w-0"
+                type="button"
+                onClick={() => setLightbox(true)}
+                className="absolute bottom-3 right-3 md:bottom-4 md:right-4 flex items-center gap-2 px-3 py-2 md:px-4 bg-white/90 backdrop-blur rounded-lg text-sm text-[#1c1c15] shadow-md hover:bg-white transition-colors cursor-pointer"
               >
-                <FeedImage
-                  src={src}
-                  fallback={property.fallbackImage ?? property.image}
-                  alt={`${property.name} interior`}
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                />
-                {i === 1 && (
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setLightbox(true)
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") setLightbox(true)
-                    }}
-                    className="absolute bottom-3 right-3 md:bottom-4 md:right-4 flex items-center gap-2 px-3 py-2 md:px-4 bg-white/90 backdrop-blur rounded-lg text-sm text-[#1c1c15] shadow-md hover:bg-white transition-colors cursor-pointer"
-                  >
-                    <LayoutGrid size={14} />
-                    View All Photos
-                  </span>
-                )}
+                <LayoutGrid size={14} />
+                View All Photos
               </button>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Content area */}
@@ -266,21 +302,37 @@ export default function PropertyDetails() {
                       : "bg-[rgba(187,0,24,0.08)] text-[#bb0018]"
                   }`}
                 >
-                  {property.badgeType === "coliving"
-                    ? "Co-Living PG"
-                    : "Ladies PG"}
+                  {property.badgeType === "ladies"
+                    ? "Ladies PG"
+                    : property.wholeProperty
+                      ? "Entire property"
+                      : "Co-Living PG"}
                 </span>
-                <span className="flex items-center gap-1.5 text-[#bb0018] text-base">
-                  <span className="w-2 h-2 bg-[#bb0018] rounded-full shrink-0" />
-                  {hasBeds ? "Beds Available" : "Fully Booked"}
+                <span
+                  className={`flex items-center gap-1.5 text-base ${
+                    hasBeds ? "text-[#434b00]" : "text-[#bb0018]"
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      hasBeds ? "bg-[#434b00]" : "bg-[#bb0018]"
+                    }`}
+                  />
+                  {!hasBeds
+                    ? "Fully Booked"
+                    : property.wholeProperty
+                      ? "Available"
+                      : "Beds Available"}
                 </span>
               </div>
-              <div className="text-base text-[#1c1c15] mb-2">
+              <h1 className="text-base font-normal text-[#1c1c15] mb-2 [overflow-wrap:anywhere]">
                 {property.name}
-              </div>
-              <div className="flex items-center gap-1 text-[#474839] text-base">
+              </h1>
+              <div className="flex items-center gap-1 text-[#474839] text-base min-w-0">
                 <MapPin size={14} className="shrink-0" />
-                {property.address}
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {property.address}
+                </span>
               </div>
             </div>
 
@@ -309,7 +361,7 @@ export default function PropertyDetails() {
             {/* Overview */}
             {activeTab === "Overview" && (
               <div className="flex flex-col gap-6 pt-2">
-                <p className="text-base text-[#474839] leading-[26px]">
+                <p className="text-base text-[#474839] leading-[26px] [overflow-wrap:anywhere]">
                   Experience a new standard of living at{" "}
                   <em className="font-['Playfair_Display:Italic'] italic text-[#434b00]">
                     {property.name}
@@ -317,66 +369,93 @@ export default function PropertyDetails() {
                   . {property.overview}
                 </p>
                 <div className="text-base text-[#1c1c15] pt-4">
-                  Room Types Available
+                  {property.wholeProperty
+                    ? "Rental Options"
+                    : "Room Types Available"}
                 </div>
                 <div className="flex flex-col md:flex-row gap-6">
-                  {property.rooms.map((room, i) => (
-                    <div
-                      key={`${room.name}-${i}`}
-                      data-testid="room-card"
-                      className={`flex-1 bg-[#f6f4e8] border rounded-xl p-6 flex flex-col justify-between shadow-[0_4px_20px_-2px_rgba(27,28,28,0.05)] min-w-0 transition-colors ${
-                        selectedRoom === i
-                          ? "border-[#434b00]"
-                          : "border-[rgba(200,200,180,0.3)]"
-                      }`}
-                    >
-                      <div>
-                        <div className="w-12 h-12 rounded-full bg-[rgba(67,75,0,0.1)] flex items-center justify-center shrink-0">
-                          {roomIcons[room.icon]}
+                  {property.rooms.map((r) => {
+                    const selected =
+                      room !== undefined && roomKey(r) === roomKey(room)
+                    return (
+                      <div
+                        key={roomKey(r)}
+                        data-testid="room-card"
+                        data-room={roomKey(r)}
+                        className={`flex-1 bg-[#f6f4e8] border rounded-xl p-6 flex flex-col justify-between shadow-[0_4px_20px_-2px_rgba(27,28,28,0.05)] min-w-0 transition-colors ${
+                          selected
+                            ? "border-[#434b00]"
+                            : "border-[rgba(200,200,180,0.3)]"
+                        }`}
+                      >
+                        <div>
+                          <div className="w-12 h-12 rounded-full bg-[rgba(67,75,0,0.1)] flex items-center justify-center shrink-0">
+                            {roomIcons[r.icon]}
+                          </div>
+                          <div className="text-base text-[#1c1c15] pt-3 [overflow-wrap:anywhere]">
+                            {r.name}
+                          </div>
+                          <div className="text-base text-[#474839] [overflow-wrap:anywhere]">
+                            {r.sub}
+                          </div>
+                          <div className="flex flex-col gap-2 pt-3">
+                            {r.availabilityLabel && (
+                              <div
+                                data-testid="room-availability"
+                                className={`flex items-center gap-2 text-base ${
+                                  isFull(r)
+                                    ? "text-[#bb0018]"
+                                    : "text-[#434b00]"
+                                }`}
+                              >
+                                {isFull(r) ? (
+                                  <CircleSlash size={14} className="shrink-0" />
+                                ) : (
+                                  <Check size={14} className="shrink-0" />
+                                )}
+                                {r.availabilityLabel}
+                              </div>
+                            )}
+                            {r.features.map((f) => (
+                              <div
+                                key={f}
+                                className="flex items-center gap-2 text-base text-[#474839]"
+                              >
+                                <Check
+                                  size={14}
+                                  className="text-[#434b00] shrink-0"
+                                />
+                                <span className="min-w-0 [overflow-wrap:anywhere]">
+                                  {f}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                        <div className="text-base text-[#1c1c15] pt-3">
-                          {room.name}
-                        </div>
-                        <div className="text-base text-[#474839]">
-                          {room.sub}
-                        </div>
-                        <div className="flex flex-col gap-2 pt-3">
-                          {room.features.map((f) => (
-                            <div
-                              key={f}
-                              className="flex items-center gap-2 text-base text-[#474839]"
-                            >
-                              <Check
-                                size={14}
-                                className="text-[#434b00] shrink-0"
-                              />
-                              {f}
+                        <div className="flex items-center justify-between pt-4">
+                          <div className="flex flex-col gap-1.5">
+                            <div className="text-base font-bold text-[#1c1c15]">
+                              {formatINR(r.price)}
                             </div>
-                          ))}
+                            <div className="text-[10px] text-[#474839] tracking-[0.5px] uppercase">
+                              {perLabel(r.billing)}
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => setSelectedRoom(roomKey(r))}
+                            aria-pressed={selected}
+                            className={`rounded-lg px-4 py-2 text-base cursor-pointer transition-all ${
+                              selected
+                                ? "bg-[#434b00] text-white border border-[#434b00]"
+                                : "bg-transparent text-[#434b00] border border-[#434b00] hover:bg-[rgba(67,75,0,0.08)]"
+                            }`}
+                          >
+                            {selected ? "Selected" : "Select"}
+                          </button>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between pt-4">
-                        <div className="flex flex-col gap-1.5">
-                          <div className="text-base font-bold text-[#1c1c15]">
-                            {formatINR(room.price)}
-                          </div>
-                          <div className="text-[10px] text-[#474839] tracking-[0.5px] uppercase">
-                            PER MONTH
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => setSelectedRoom(i)}
-                          className={`rounded-lg px-4 py-2 text-base cursor-pointer transition-all ${
-                            selectedRoom === i
-                              ? "bg-[#434b00] text-white border border-[#434b00]"
-                              : "bg-transparent text-[#434b00] border border-[#434b00] hover:bg-[rgba(67,75,0,0.08)]"
-                          }`}
-                        >
-                          {selectedRoom === i ? "Selected" : "Select"}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
             )}
@@ -384,56 +463,85 @@ export default function PropertyDetails() {
             {/* Amenities */}
             {activeTab === "Amenities" && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                {property.amenities.map((a) => {
-                  const meta = amenityMeta[a]
-                  if (!meta) return null
-                  return (
+                {/* Live stays list exactly what the owner entered, by name. */}
+                {property.live &&
+                  property.amenityList?.map((a) => (
                     <div
-                      key={a}
+                      key={a.name}
                       data-testid="detail-amenity"
-                      data-amenity={a}
+                      data-amenity={a.key ?? "other"}
                       className="flex items-center gap-4 bg-[#f6f4e8] border border-[rgba(200,200,180,0.3)] rounded-xl p-5"
                     >
                       <div className="w-12 h-12 rounded-full bg-[rgba(67,75,0,0.1)] flex items-center justify-center text-[#434b00] shrink-0">
-                        {meta.icon}
+                        {(a.key && amenityMeta[a.key]?.icon) ?? (
+                          <Check size={20} />
+                        )}
+                      </div>
+                      <div className="min-w-0 text-base font-semibold text-[#1c1c15] [overflow-wrap:anywhere]">
+                        {a.name}
+                      </div>
+                    </div>
+                  ))}
+                {property.live && !property.amenityList?.length && (
+                  <p className="text-base text-[#474839]">
+                    Ask us about the amenities at this stay.
+                  </p>
+                )}
+                {!property.live &&
+                  property.amenities.map((a) => {
+                    const meta = amenityMeta[a]
+                    if (!meta) return null
+                    return (
+                      <div
+                        key={a}
+                        data-testid="detail-amenity"
+                        data-amenity={a}
+                        className="flex items-center gap-4 bg-[#f6f4e8] border border-[rgba(200,200,180,0.3)] rounded-xl p-5"
+                      >
+                        <div className="w-12 h-12 rounded-full bg-[rgba(67,75,0,0.1)] flex items-center justify-center text-[#434b00] shrink-0">
+                          {meta.icon}
+                        </div>
+                        <div>
+                          <div className="text-base font-semibold text-[#1c1c15]">
+                            {meta.label}
+                          </div>
+                          <div className="text-sm text-[#474839]">
+                            {meta.desc}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                {!property.live && (
+                  <>
+                    <div className="flex items-center gap-4 bg-[#f6f4e8] border border-[rgba(200,200,180,0.3)] rounded-xl p-5">
+                      <div className="w-12 h-12 rounded-full bg-[rgba(67,75,0,0.1)] flex items-center justify-center text-[#434b00] shrink-0">
+                        <Sparkles size={20} />
                       </div>
                       <div>
                         <div className="text-base font-semibold text-[#1c1c15]">
-                          {meta.label}
+                          Weekly Housekeeping
                         </div>
                         <div className="text-sm text-[#474839]">
-                          {meta.desc}
+                          Rooms & lounges, every week
                         </div>
                       </div>
                     </div>
-                  )
-                })}
-                <div className="flex items-center gap-4 bg-[#f6f4e8] border border-[rgba(200,200,180,0.3)] rounded-xl p-5">
-                  <div className="w-12 h-12 rounded-full bg-[rgba(67,75,0,0.1)] flex items-center justify-center text-[#434b00] shrink-0">
-                    <Sparkles size={20} />
-                  </div>
-                  <div>
-                    <div className="text-base font-semibold text-[#1c1c15]">
-                      Weekly Housekeeping
+                    <div className="flex items-center gap-4 bg-[#f6f4e8] border border-[rgba(200,200,180,0.3)] rounded-xl p-5">
+                      <div className="w-12 h-12 rounded-full bg-[rgba(67,75,0,0.1)] flex items-center justify-center text-[#434b00] shrink-0">
+                        <Bath size={20} />
+                      </div>
+                      <div>
+                        <div className="text-base font-semibold text-[#1c1c15]">
+                          Attached Bath Options
+                        </div>
+                        <div className="text-sm text-[#474839]">
+                          Private washrooms on select floors
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-sm text-[#474839]">
-                      Rooms & lounges, every week
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 bg-[#f6f4e8] border border-[rgba(200,200,180,0.3)] rounded-xl p-5">
-                  <div className="w-12 h-12 rounded-full bg-[rgba(67,75,0,0.1)] flex items-center justify-center text-[#434b00] shrink-0">
-                    <Bath size={20} />
-                  </div>
-                  <div>
-                    <div className="text-base font-semibold text-[#1c1c15]">
-                      Attached Bath Options
-                    </div>
-                    <div className="text-sm text-[#474839]">
-                      Private washrooms on select floors
-                    </div>
-                  </div>
-                </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -502,7 +610,9 @@ export default function PropertyDetails() {
               <span className="text-base font-bold text-[#1c1c15]">
                 {formatINR(bookingPrice)}
               </span>
-              <span className="text-base text-[#474839] pb-1">/mo</span>
+              <span className="text-base text-[#474839] pb-1">
+                {perSuffix(bookingBilling)}
+              </span>
               {!property.live && (
                 <span className="ml-auto bg-[#eae8dd] rounded px-2 py-1 text-[10px] font-bold text-[#474839] uppercase">
                   {formatINR(advance)} ADVANCE
@@ -533,6 +643,7 @@ export default function PropertyDetails() {
               <div className="relative">
                 <input
                   type="date"
+                  aria-label="Move-in date"
                   value={moveIn}
                   onChange={(e) => setMoveIn(e.target.value)}
                   className="w-full bg-[#f6f4e8] border border-[#c8c8b4] rounded-lg pl-10 pr-4 py-3.5 text-base text-[#474839] outline-none focus:border-[#434b00] transition-colors"
@@ -550,13 +661,24 @@ export default function PropertyDetails() {
               </span>
             </div>
 
-            <a
-              href={bookUrl}
-              data-testid="detail-book"
-              className="flex items-center justify-center p-4 rounded-full bg-gradient-to-br from-[#c7d92c] to-[#ffc29a] text-white text-base font-bold cursor-pointer shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1)] hover:opacity-90 transition-opacity"
-            >
-              Book Now
-            </a>
+            {roomFull ? (
+              <button
+                type="button"
+                disabled
+                data-testid="detail-book"
+                className="flex items-center justify-center p-4 rounded-full bg-[#eae8dd] text-[#474839] text-base font-bold cursor-not-allowed"
+              >
+                {room?.name ? `${room.name} is fully booked` : "Fully booked"}
+              </button>
+            ) : (
+              <a
+                href={bookUrl}
+                data-testid="detail-book"
+                className="flex items-center justify-center p-4 rounded-full bg-gradient-to-br from-[#c7d92c] to-[#ffc29a] text-[#1b1c1c] text-base font-bold cursor-pointer shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1)] hover:opacity-90 transition-opacity"
+              >
+                Book Now
+              </a>
+            )}
             <a
               href={visitUrl}
               data-testid="detail-visit"
@@ -660,60 +782,16 @@ export default function PropertyDetails() {
               </p>
               <div className="flex flex-col gap-3">
                 <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Privacy Policy
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Terms of Service
-                </a>
-                <a
                   href={appUrl("/login")}
                   className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
                 >
                   Resident Portal
                 </a>
                 <a
-                  href="#"
+                  href="#/about"
                   className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
                 >
-                  Contact Support
-                </a>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-5">
-              <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#c7d92c] text-xs tracking-[1.6px] uppercase leading-4">
-                Stay Connected
-              </p>
-              <div className="flex flex-col gap-3">
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Newsroom
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Careers
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Partnerships
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Instagram
+                  About Us
                 </a>
               </div>
             </div>
@@ -733,15 +811,19 @@ export default function PropertyDetails() {
       {/* Photo lightbox */}
       {lightbox && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${property.name} photos`}
           className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex flex-col p-6 md:p-10"
           onClick={() => setLightbox(false)}
         >
           <div className="flex items-center justify-between max-w-[1200px] w-full mx-auto mb-4">
-            <span className="text-white text-base font-semibold">
+            <span className="text-white text-base font-semibold min-w-0 [overflow-wrap:anywhere]">
               {property.name} — all photos
             </span>
             <button
               aria-label="Close"
+              autoFocus
               onClick={() => setLightbox(false)}
               className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
             >
@@ -757,7 +839,7 @@ export default function PropertyDetails() {
                 key={src + i}
                 src={src}
                 fallback={property.fallbackImage ?? property.image}
-                alt={`${property.name} photo ${i + 1}`}
+                alt={altFor(src, `${property.name} photo ${i + 1}`)}
                 className="w-full h-64 object-cover rounded-xl"
               />
             ))}

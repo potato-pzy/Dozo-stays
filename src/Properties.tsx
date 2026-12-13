@@ -12,7 +12,12 @@ import {
   ChevronRight,
   Monitor,
 } from "lucide-react"
-import { formatINR, type Property } from "./data/properties"
+import {
+  formatINR,
+  monthlyPrice,
+  perSuffix,
+  type Property,
+} from "./data/properties"
 import { useCatalog } from "./data/catalog"
 import { FeedImage } from "./components/FeedImage"
 import { appUrl } from "./lib/api"
@@ -155,7 +160,9 @@ export default function PropertiesPage() {
   const resultsRef = useRef<HTMLElement>(null)
 
   const cities = [...new Set(properties.map(cityOf).filter(Boolean))].sort()
-  const prices = properties.map((p) => p.price).filter((p) => p > 0)
+  const prices = properties
+    .map(monthlyPrice)
+    .filter((p): p is number => p !== null)
   const priceFloor = prices.length ? roundDown(Math.min(...prices)) : 0
   const priceCeiling = prices.length ? roundUp(Math.max(...prices)) : 0
   const priceLimit =
@@ -178,18 +185,25 @@ export default function PropertiesPage() {
             text.toLowerCase().includes(needle),
           )) &&
         (city === "" || cityOf(p) === city) &&
-        (p.price === 0 || p.price <= priceLimit) &&
+        // Rent filtering compares monthly prices only. Stays without one
+        // (no price, or only daily/weekly/yearly rates) are shown until the
+        // visitor sets a Max Rent, since they can't be said to fit it.
+        (monthlyPrice(p) === null
+          ? maxPrice === null
+          : monthlyPrice(p) as number <= priceLimit) &&
         (availability === "all" ||
           p.availableUnits === undefined ||
           p.availableUnits > 0),
     )
-    .sort((a, b) =>
-      sort === "price-asc"
-        ? a.price - b.price
-        : sort === "price-desc"
-          ? b.price - a.price
-          : 0,
-    )
+    .sort((a, b) => {
+      if (sort === "recommended") return 0
+      // Stays without a monthly price sort last either way.
+      const pa = monthlyPrice(a)
+      const pb = monthlyPrice(b)
+      if (pa === null || pb === null)
+        return pa === pb ? 0 : pa === null ? 1 : -1
+      return sort === "price-asc" ? pa - pb : pb - pa
+    })
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const page = Math.min(currentPage, pageCount)
   const pageItems = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -244,7 +258,7 @@ export default function PropertiesPage() {
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="Search city, locality or stay"
                 placeholder="Search city or locality"
-                className="flex-1 min-w-0 text-[13px] text-[#474839] bg-transparent border-none outline-none placeholder:text-[#c8c8b4]"
+                className="flex-1 min-w-0 text-[13px] text-[#474839] bg-transparent border-none outline-none focus-visible:ring-2 focus-visible:ring-[#434b00] focus-visible:ring-offset-2 rounded placeholder:text-[#6b6d60]"
               />
             </div>
             <div className="relative flex items-center flex-1 min-w-0 px-3 py-2 gap-2">
@@ -258,7 +272,7 @@ export default function PropertiesPage() {
                     ladies: e.target.value === "ladies",
                   })
                 }
-                className="w-full min-w-0 appearance-none bg-transparent text-[13px] text-[#474839] outline-none cursor-pointer truncate pr-5"
+                className="w-full min-w-0 appearance-none bg-transparent text-[13px] text-[#474839] outline-none focus-visible:ring-2 focus-visible:ring-[#434b00] focus-visible:ring-offset-2 rounded cursor-pointer truncate pr-5"
               >
                 <option value="all">Any PG type</option>
                 <option value="coliving">Co-Living PG</option>
@@ -271,7 +285,7 @@ export default function PropertiesPage() {
             </div>
             <button
               type="submit"
-              className="bg-gradient-to-br from-[#c7d92c] to-[#ffc29a] text-white text-sm font-medium px-7 py-2.5 rounded-full whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
+              className="bg-gradient-to-br from-[#c7d92c] to-[#ffc29a] text-[#1b1c1c] text-sm font-semibold px-7 py-2.5 rounded-full whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
             >
               Search
             </button>
@@ -305,7 +319,7 @@ export default function PropertiesPage() {
                   id="filter-city"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="flex-1 min-w-0 appearance-none bg-transparent text-sm text-[#1b1c1c] outline-none cursor-pointer pr-6"
+                  className="flex-1 min-w-0 appearance-none bg-transparent text-sm text-[#1b1c1c] outline-none focus-visible:ring-2 focus-visible:ring-[#434b00] focus-visible:ring-offset-2 rounded cursor-pointer pr-6"
                 >
                   <option value="">All cities</option>
                   {cities.map((c) => (
@@ -437,7 +451,7 @@ export default function PropertiesPage() {
             <button
               type="button"
               onClick={showResults}
-              className="w-full bg-gradient-to-br from-[#c7d92c] to-[#ffc29a] text-white text-base py-4 rounded-full shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)] hover:opacity-90 transition-opacity cursor-pointer"
+              className="w-full bg-gradient-to-br from-[#c7d92c] to-[#ffc29a] text-[#1b1c1c] font-semibold text-base py-4 rounded-full shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)] hover:opacity-90 transition-opacity cursor-pointer"
             >
               {status === "loading"
                 ? "Show stays"
@@ -482,7 +496,7 @@ export default function PropertiesPage() {
                   id="sort"
                   value={sort}
                   onChange={(e) => setSort(e.target.value as SortOrder)}
-                  className="appearance-none bg-transparent text-sm font-bold text-[#1b1c1c] outline-none cursor-pointer py-2 pl-3 pr-7"
+                  className="appearance-none bg-transparent text-sm font-bold text-[#1b1c1c] outline-none focus-visible:ring-2 focus-visible:ring-[#434b00] focus-visible:ring-offset-2 rounded cursor-pointer py-2 pl-3 pr-7"
                 >
                   <option value="recommended">Recommended</option>
                   <option value="price-asc">Price: Low to High</option>
@@ -509,7 +523,7 @@ export default function PropertiesPage() {
                   <FeedImage
                     src={property.image}
                     fallback={property.fallbackImage ?? property.image}
-                    alt={property.name}
+                    alt={property.photoAlts?.[property.image] ?? property.name}
                     data-testid="listing-image"
                     className="w-full h-full object-cover"
                   />
@@ -535,13 +549,16 @@ export default function PropertiesPage() {
                     />
                   </button>
                 </div>
-                <div className="p-4 flex flex-col gap-1">
-                  <h3 className="text-[17px] font-semibold text-[#1b1c1c] leading-snug">
+                <div className="p-4 flex flex-col gap-1 min-w-0">
+                  <h3
+                    title={property.name}
+                    className="text-[17px] font-semibold text-[#1b1c1c] leading-snug line-clamp-2 [overflow-wrap:anywhere]"
+                  >
                     {property.name}
                   </h3>
-                  <div className="flex items-center gap-1 mt-0.5">
+                  <div className="flex items-center gap-1 mt-0.5 min-w-0">
                     <MapPin size={12} className="text-[#474839] shrink-0" />
-                    <span className="text-xs text-[#474839]">
+                    <span className="text-xs text-[#474839] truncate">
                       {property.location}
                     </span>
                   </div>
@@ -568,7 +585,9 @@ export default function PropertiesPage() {
                         <span className="text-[19px] font-bold text-[#434b00]">
                           {formatINR(property.price)}
                         </span>
-                        <span className="text-xs text-[#474839]">/mo</span>
+                        <span className="text-xs text-[#474839]">
+                          {perSuffix(property.priceBilling)}
+                        </span>
                       </div>
                     </div>
                     <button
@@ -595,6 +614,7 @@ export default function PropertiesPage() {
           <div className="flex justify-center pt-6">
             <div className="flex items-center gap-2 bg-[#f6f4e8] rounded-full p-2 shadow-[0_1px_1px_rgba(0,0,0,0.05)]">
               <button
+                aria-label="Previous page"
                 onClick={() => setCurrentPage(Math.max(1, page - 1))}
                 className="w-10 h-10 rounded-full flex items-center justify-center bg-transparent border-none cursor-pointer hover:bg-[rgba(67,75,0,0.08)] transition-colors"
               >
@@ -604,6 +624,8 @@ export default function PropertiesPage() {
                 <button
                   key={n}
                   onClick={() => setCurrentPage(n)}
+                  aria-label={`Page ${n}`}
+                  aria-current={page === n ? "page" : undefined}
                   className={`w-10 h-10 rounded-full flex items-center justify-center text-base font-semibold border-none cursor-pointer transition-colors ${
                     page === n
                       ? "bg-[#434b00] text-white font-bold"
@@ -614,6 +636,7 @@ export default function PropertiesPage() {
                 </button>
               ))}
               <button
+                aria-label="Next page"
                 onClick={() => setCurrentPage(Math.min(pageCount, page + 1))}
                 className="w-10 h-10 rounded-full flex items-center justify-center bg-transparent border-none cursor-pointer hover:bg-[rgba(67,75,0,0.08)] transition-colors"
               >
@@ -679,60 +702,16 @@ export default function PropertiesPage() {
               </p>
               <div className="flex flex-col gap-3">
                 <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Privacy Policy
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Terms of Service
-                </a>
-                <a
                   href={appUrl("/login")}
                   className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
                 >
                   Resident Portal
                 </a>
                 <a
-                  href="#"
+                  href="#/about"
                   className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
                 >
-                  Contact Support
-                </a>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-5">
-              <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#c7d92c] text-xs tracking-[1.6px] uppercase leading-4">
-                Stay Connected
-              </p>
-              <div className="flex flex-col gap-3">
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Newsroom
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Careers
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Partnerships
-                </a>
-                <a
-                  href="#"
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                >
-                  Instagram
+                  About Us
                 </a>
               </div>
             </div>

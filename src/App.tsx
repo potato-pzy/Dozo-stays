@@ -16,7 +16,7 @@ import About from "./About"
 import Login from "./Login"
 import { CatalogProvider, applyLink, useCatalog } from "./data/catalog"
 import { FeedImage } from "./components/FeedImage"
-import { formatINR, type Property } from "./data/properties"
+import { formatINR, perSuffix, type Property } from "./data/properties"
 import { appUrl } from "./lib/api"
 import lifestyle1 from "./img/productive & peace/dining.png"
 import lifestyle2 from "./img/productive & peace/bedroom.png"
@@ -46,49 +46,6 @@ import {
   X,
 } from "lucide-react"
 
-const assetPathPrefix = "/assets"
-
-// Images
-const imgHero = `${assetPathPrefix}/d805a.png`
-const imgCard1 = `${assetPathPrefix}/3ae89.png`
-const imgCard2 = `${assetPathPrefix}/0e974.png`
-const imgCard3 = `${assetPathPrefix}/d2ea0.png`
-const imgLifestyle1 = `${assetPathPrefix}/fd5d4.png`
-const imgLifestyle2 = `${assetPathPrefix}/f9bf0.png`
-const imgLifestyle3 = `${assetPathPrefix}/8a15d.png`
-const imgLifestyle4 = `${assetPathPrefix}/eba93.png`
-const imgMenuFood1 = `${assetPathPrefix}/821f7.png`
-const imgMenuFood2 = `${assetPathPrefix}/570ab.png`
-const imgKitchenBanner = `${assetPathPrefix}/63c45.png`
-const imgTrustLogo1 = `${assetPathPrefix}/394ad.png`
-const imgTrustLogo2 = `${assetPathPrefix}/e1f49.png`
-
-// Icons / SVGs
-const imgLeafIcon = `${assetPathPrefix}/ae35f.svg`
-const imgArrowIcon = `${assetPathPrefix}/c5dac.svg`
-const imgChevronLeft = `${assetPathPrefix}/3445a.svg`
-const imgChevronRight = `${assetPathPrefix}/6765a.svg`
-const imgLocationPin = `${assetPathPrefix}/b8fb8.svg`
-const imgWifi = `${assetPathPrefix}/32ca8.svg`
-const imgFork = `${assetPathPrefix}/36992.svg`
-const imgGym = `${assetPathPrefix}/cce6a.svg`
-const imgWasher = `${assetPathPrefix}/6aba6.svg`
-const imgCreative = `${assetPathPrefix}/16e0d.svg`
-const imgGarden = `${assetPathPrefix}/3a6b1.svg`
-const imgWifiLarge = `${assetPathPrefix}/6d0de.svg`
-const imgBroom = `${assetPathPrefix}/42d87.svg`
-const imgLock = `${assetPathPrefix}/7c04d.svg`
-const imgCommunity = `${assetPathPrefix}/a775e.svg`
-const imgZeroWaste = `${assetPathPrefix}/a71f3.svg`
-const imgBarista = `${assetPathPrefix}/b44b3.svg`
-const imgDocIcon = `${assetPathPrefix}/79c32.svg`
-const imgPriceIcon = `${assetPathPrefix}/cc1e0.svg`
-const imgPolicyIcon = `${assetPathPrefix}/369b7.svg`
-const imgFB = `${assetPathPrefix}/b7295.svg`
-const imgIG = `${assetPathPrefix}/eed3b.svg`
-const imgTW = `${assetPathPrefix}/b0b5e.svg`
-const imgSearchIcon = `${assetPathPrefix}/d33dd.svg`
-
 type FeatureMeta = {
   icon: React.ReactNode
   label: string
@@ -101,7 +58,7 @@ const featureMeta: Record<string, FeatureMeta> = {
   },
   food: {
     icon: <UtensilsCrossed className="w-5 h-5 text-[#464834] shrink-0" />,
-    label: "Chef-served",
+    label: "Meals",
   },
   gym: {
     icon: <Dumbbell className="w-5 h-5 text-[#464834] shrink-0" />,
@@ -148,7 +105,7 @@ function FeaturedCard({
       <div className="relative h-64 overflow-hidden">
         <div className="absolute inset-0 overflow-hidden">
           <FeedImage
-            alt={property.name}
+            alt={property.photoAlts?.[property.image] ?? property.name}
             className="absolute h-full max-w-none top-0 w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
             src={property.image}
             fallback={property.fallbackImage ?? property.image}
@@ -165,18 +122,19 @@ function FeaturedCard({
         {property.price > 0 && (
           <div className="absolute bg-[#c7d92c] right-4 top-4 px-3 py-1 rounded-full shadow-[0_1px_4px_rgba(90,100,0,0.15)]">
             <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#545d00] text-xs leading-4">
-              From {formatINR(property.price)}/mo
+              From {formatINR(property.price)}
+              {perSuffix(property.priceBilling)}
             </p>
           </div>
         )}
       </div>
       <div className="p-6 flex flex-col flex-1">
-        <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-base leading-6 mb-1">
+        <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-base leading-6 mb-1 line-clamp-2 [overflow-wrap:anywhere]">
           {property.name}
         </p>
-        <div className="flex gap-1 items-center mb-6">
+        <div className="flex gap-1 items-center mb-6 min-w-0">
           <MapPin className="w-3.5 h-3.5 text-[#464834] shrink-0" />
-          <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-base leading-6">
+          <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-base leading-6 truncate">
             {property.location}
           </p>
         </div>
@@ -206,6 +164,31 @@ function ScrollToTop() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
+  return null
+}
+
+const SITE_TITLE = "Dozo Stays — Co-living & PG stays"
+const PAGE_TITLES: Record<string, string> = {
+  "/stays": "Stays",
+  "/chefs-table": "Chef's Table",
+  "/co-living": "Co-Living",
+  "/about": "About",
+  "/login": "Login",
+}
+
+/** Gives every route its own browser-tab title (a stay shows its name). */
+function DocumentTitle() {
+  const { pathname } = useLocation()
+  const { properties } = useCatalog()
+  const stayId = pathname.match(/^\/stays\/([^/]+)$/)?.[1]
+  const page = stayId
+    ? properties.find((p) => p.id === decodeURIComponent(stayId))?.name
+    : PAGE_TITLES[pathname]
+
+  useEffect(() => {
+    document.title = page ? `${page} · Dozo Stays` : SITE_TITLE
+  }, [page])
+
   return null
 }
 
@@ -275,7 +258,7 @@ function AppShell() {
       >
         <div className="flex flex-1 items-center justify-between max-w-[1280px] px-6 lg:px-10 w-full">
           <a
-            href="#"
+            href="#/"
             onClick={handleLogoClick}
             className="flex items-center gap-2 shrink-0"
           >
@@ -437,6 +420,8 @@ function AppShell() {
                       className="absolute inset-0 h-full w-full object-cover"
                       data-testid="hero-image"
                       src={image("hero", heroImg)}
+                      loading="eager"
+                      fetchPriority="high"
                       fallback={heroImg}
                     />
                     {/* Trust card */}
@@ -479,26 +464,6 @@ function AppShell() {
                       <p className="font-['Plus_Jakarta_Sans:Bold'] font-bold text-[#1b1c1c] text-[32px] leading-10 tracking-[-0.64px]">
                         Curation of Comfort
                       </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <button className="border border-[#c7c8ae] hover:border-[#8a8c72] hover:bg-[#eae8e7] rounded-full w-12 h-12 flex items-center justify-center transition-all duration-200 cursor-pointer">
-                        <div className="relative w-[7.4px] h-3">
-                          <img
-                            alt="prev"
-                            className="absolute inset-0 w-full h-full"
-                            src={imgChevronLeft}
-                          />
-                        </div>
-                      </button>
-                      <button className="border border-[#c7c8ae] hover:border-[#8a8c72] hover:bg-[#eae8e7] rounded-full w-12 h-12 flex items-center justify-center transition-all duration-200 cursor-pointer">
-                        <div className="relative w-[7.4px] h-3">
-                          <img
-                            alt="next"
-                            className="absolute inset-0 w-full h-full"
-                            src={imgChevronRight}
-                          />
-                        </div>
-                      </button>
                     </div>
                   </div>
 
@@ -980,7 +945,10 @@ function AppShell() {
                         urban pioneer.
                       </p>
                       <div className="flex gap-3 items-center">
-                        <button className="bg-[rgba(251,249,248,0.08)] hover:bg-[rgba(251,249,248,0.15)] rounded-full w-10 h-10 flex items-center justify-center transition-colors duration-200 cursor-pointer">
+                        <button
+                          aria-label="Facebook"
+                          className="bg-[rgba(251,249,248,0.08)] hover:bg-[rgba(251,249,248,0.15)] rounded-full w-10 h-10 flex items-center justify-center transition-colors duration-200 cursor-pointer"
+                        >
                           <svg
                             className="w-[15px] h-[15px] text-[#e4e2e1]"
                             viewBox="0 0 24 24"
@@ -989,7 +957,10 @@ function AppShell() {
                             <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
                           </svg>
                         </button>
-                        <button className="bg-[rgba(251,249,248,0.08)] hover:bg-[rgba(251,249,248,0.15)] rounded-full w-10 h-10 flex items-center justify-center transition-colors duration-200 cursor-pointer">
+                        <button
+                          aria-label="Instagram"
+                          className="bg-[rgba(251,249,248,0.08)] hover:bg-[rgba(251,249,248,0.15)] rounded-full w-10 h-10 flex items-center justify-center transition-colors duration-200 cursor-pointer"
+                        >
                           <svg
                             className="w-[15px] h-[15px] text-[#e4e2e1]"
                             viewBox="0 0 24 24"
@@ -1011,7 +982,10 @@ function AppShell() {
                             <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
                           </svg>
                         </button>
-                        <button className="bg-[rgba(251,249,248,0.08)] hover:bg-[rgba(251,249,248,0.15)] rounded-full w-10 h-10 flex items-center justify-center transition-colors duration-200 cursor-pointer">
+                        <button
+                          aria-label="Twitter"
+                          className="bg-[rgba(251,249,248,0.08)] hover:bg-[rgba(251,249,248,0.15)] rounded-full w-10 h-10 flex items-center justify-center transition-colors duration-200 cursor-pointer"
+                        >
                           <svg
                             className="w-[15px] h-[15px] text-[#e4e2e1]"
                             viewBox="0 0 24 24"
@@ -1030,61 +1004,16 @@ function AppShell() {
                       </p>
                       <div className="flex flex-col gap-3">
                         <a
-                          href="#"
-                          className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                        >
-                          Privacy Policy
-                        </a>
-                        <a
-                          href="#"
-                          className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                        >
-                          Terms of Service
-                        </a>
-                        <a
                           href={appUrl("/login")}
                           className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
                         >
                           Resident Portal
                         </a>
                         <a
-                          href="#"
+                          href="#/about"
                           className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
                         >
-                          Contact Support
-                        </a>
-                      </div>
-                    </div>
-
-                    {/* Stay Connected */}
-                    <div className="flex flex-col gap-5">
-                      <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#c7d92c] text-xs tracking-[1.6px] uppercase leading-4">
-                        Stay Connected
-                      </p>
-                      <div className="flex flex-col gap-3">
-                        <a
-                          href="#"
-                          className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                        >
-                          Newsroom
-                        </a>
-                        <a
-                          href="#"
-                          className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                        >
-                          Careers
-                        </a>
-                        <a
-                          href="#"
-                          className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                        >
-                          Partnerships
-                        </a>
-                        <a
-                          href="#"
-                          className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
-                        >
-                          Instagram
+                          About Us
                         </a>
                       </div>
                     </div>
@@ -1121,6 +1050,7 @@ export default function App() {
     <CatalogProvider>
       <HashRouter>
         <ScrollToTop />
+        <DocumentTitle />
         <AppShell />
       </HashRouter>
     </CatalogProvider>

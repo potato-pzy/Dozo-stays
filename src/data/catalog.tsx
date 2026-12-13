@@ -46,6 +46,9 @@ const REFRESH_MS = Number(import.meta.env.VITE_REFRESH_MS ?? 30_000)
 // stop waiting after this long, show the bundled stays, and keep retrying.
 const TIMEOUT_MS = Number(import.meta.env.VITE_FETCH_TIMEOUT_MS ?? 8_000)
 const RETRY_MS = Math.min(REFRESH_MS, 10_000)
+// On a slow connection a fixed timeout would abort every retry the same way,
+// so each consecutive failure waits twice as long, up to this cap.
+const MAX_TIMEOUT_MS = Math.max(TIMEOUT_MS, 20_000)
 
 const CatalogContext = createContext<Catalog | null>(null)
 
@@ -54,6 +57,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [site, setSite] = useState<SiteInfo | null>(null)
   const [listings, setListings] = useState<FeedListing[] | null>(null)
   const inFlight = useRef<AbortController | null>(null)
+  const failures = useRef(0)
 
   /** true: live data loaded, false: failed, null: superseded by a newer call. */
   const load = useCallback(async (): Promise<boolean | null> => {
@@ -61,10 +65,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController()
     inFlight.current = controller
     let timedOut = false
+    const timeout = Math.min(TIMEOUT_MS * 2 ** failures.current, MAX_TIMEOUT_MS)
     const timer = window.setTimeout(() => {
       timedOut = true
       controller.abort()
-    }, TIMEOUT_MS)
+    }, timeout)
 
     try {
       const [nextSite, nextListings] = await Promise.all([
@@ -75,9 +80,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       setSite(nextSite)
       setListings(nextListings)
       setStatus("live")
+      failures.current = 0
       return true
     } catch (error) {
       if (controller.signal.aborted && !timedOut) return null
+      failures.current += 1
       console.warn(
         "[dozo] app feed unavailable, showing bundled content",
         error,

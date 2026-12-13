@@ -1,10 +1,14 @@
 {
-  "description": "Create and customize stunning frames for photos and artwork effortlessly, perfect for artists, photographers, and anyone looking to enhance their displays.",
+  "description": "Furnished PG and co-living stays by Dozo Stays. Browse rooms, see live prices and availability, and apply online with zero brokerage.",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,
     "ignoreReducedMotion": false
+  },
+  "title": "Dozo Stays — Co-living & PG stays",
+  "icons": {
+    "icon": "/favicon.svg"
   }
 }

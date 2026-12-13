@@ -3,7 +3,12 @@
 // renders whatever is published there and falls back to its bundled content
 // when the app cannot be reached.
 
-import type { Property, RoomType } from "../data/properties"
+import {
+  isMonthly,
+  type Billing,
+  type Property,
+  type RoomType,
+} from "../data/properties"
 
 /** Base URL of the Dozo Stays app (Laravel), e.g. https://app.dozostays.in */
 export const APP_URL = (
@@ -91,6 +96,7 @@ export type FeedListing = {
   whole_property_offering?: {
     availability: string
     starting_price: Price
+    rates?: Price[]
   } | null
   links: {
     apply: string
@@ -135,49 +141,40 @@ export async function fetchListings(
 
 // ─── Mapping the feed into the site's Property shape ───
 
-// Backend AmenityIcon values → the eight amenity keys this site has icons for.
+// An app amenity only gets one of this site's feature icons when it really
+// is that feature. Names decide (owners write them); a few unambiguous icons
+// help when the name is unusual. Anything else keeps its own name, so the
+// site never promises something the stay doesn't offer (a "Kitchen" is not
+// chef-served meals, a "Desk" is not a Smart TV).
+const AMENITY_BY_NAME: Array<[RegExp, string]> = [
+  [/wi-?fi|internet|broadband/i, "wifi"],
+  [/\b(meals?|food|breakfast|lunch|dinner|tiffin|mess|catering)\b/i, "food"],
+  [/power ?backup|generator|inverter|\bups\b/i, "power"],
+  [/\b(tv|television|smart ?tv)\b/i, "screen"],
+  [/\b(gym|fitness)\b/i, "gym"],
+  [/cctv|security|guard|surveillance/i, "cctv"],
+  [/laundry|washing machine|washer/i, "laundry"],
+]
+
 const AMENITY_BY_ICON: Record<string, string> = {
   wifi: "wifi",
   "wifi-high": "wifi",
   router: "wifi",
-  utensils: "food",
-  "utensils-crossed": "food",
-  "cooking-pot": "food",
-  "chef-hat": "food",
-  "hand-platter": "food",
-  coffee: "food",
-  zap: "power",
-  plug: "power",
   tv: "screen",
   "tv-minimal": "screen",
-  monitor: "screen",
   dumbbell: "gym",
   cctv: "cctv",
-  shield: "cctv",
   "shield-check": "cctv",
-  lock: "cctv",
   "washing-machine": "laundry",
-  building: "building",
-  "building-2": "building",
 }
 
-const AMENITY_BY_NAME: Array<[RegExp, string]> = [
-  [/wi-?fi|internet|broadband/i, "wifi"],
-  [/food|meal|kitchen|dining|breakfast/i, "food"],
-  [/power|backup|generator|inverter/i, "power"],
-  [/tv|television|screen|desk|study/i, "screen"],
-  [/gym|fitness/i, "gym"],
-  [/cctv|security|guard|biometric/i, "cctv"],
-  [/laundry|washing/i, "laundry"],
-  [/lift|elevator|parking|building/i, "building"],
-]
-
 function amenityKey(amenity: Amenity): string | null {
-  if (amenity.icon && AMENITY_BY_ICON[amenity.icon]) {
-    return AMENITY_BY_ICON[amenity.icon]
+  const byName = AMENITY_BY_NAME.find(([re]) => re.test(amenity.name))?.[1]
+  if (byName) return byName
+  if (/kitchen|desk|study|parking|lift|elevator/i.test(amenity.name)) {
+    return null
   }
-
-  return AMENITY_BY_NAME.find(([re]) => re.test(amenity.name))?.[1] ?? null
+  return (amenity.icon && AMENITY_BY_ICON[amenity.icon]) || null
 }
 
 function amenityKeys(amenities: Amenity[]): string[] {
@@ -188,8 +185,14 @@ function amenityKeys(amenities: Amenity[]): string[] {
   ]
 }
 
-/** Monthly price when there is one, otherwise the first listed price. */
-function monthlyAmount(prices: Price[]): number | null {
+type ChosenPrice = {
+  amount: number
+  billing: Billing
+}
+
+/** The monthly price when there is one, otherwise the first listed price,
+ * always with its own billing period. */
+function choosePrice(prices: Price[]): ChosenPrice | null {
   const price =
     prices.find(
       (p) => p.billing_unit === "month" && p.billing_interval === 1,
@@ -198,7 +201,15 @@ function monthlyAmount(prices: Price[]): number | null {
   if (!price) return null
 
   const amount = Number(price.amount)
-  return Number.isFinite(amount) ? Math.round(amount) : null
+  if (!Number.isFinite(amount)) return null
+
+  return {
+    amount: Math.round(amount * 100) / 100,
+    billing: {
+      unit: price.billing_unit,
+      interval: Math.max(1, price.billing_interval || 1),
+    },
+  }
 }
 
 function roomIcon(unitType: FeedUnitType): RoomType["icon"] {
@@ -225,26 +236,59 @@ function roomSub(unitType: FeedUnitType): string {
   return parts.length > 0 ? parts.join(" · ") : "Furnished room"
 }
 
+function photoAlt(item: GalleryItem): string | null {
+  return item.alt?.trim() || item.caption?.trim() || null
+}
+
 function toRoom(unitType: FeedUnitType): RoomType | null {
-  const price = monthlyAmount(unitType.starting_prices)
+  const price = choosePrice(unitType.starting_prices)
   if (price === null) return null
 
-  const features = unitType.amenities.map((a) => a.name)
   const available = unitType.inventory.available_units
 
   return {
+    slug: unitType.slug,
     name: unitType.name,
     sub: roomSub(unitType),
-    features: [
-      features[0] ??
-        (available > 0 ? `${available} available` : "Fully booked"),
-      features[1] ?? (unitType.bathrooms ? "Attached bath" : "Housekeeping"),
-    ],
-    price,
+    // The room's own amenities, as the owner named them. Availability has
+    // its own line (availabilityLabel), so it is never pushed out.
+    features: unitType.amenities.map((a) => a.name).slice(0, 2),
+    price: price.amount,
+    billing: price.billing,
+    availabilityLabel:
+      available > 0 ? `${available} available` : "Fully booked",
     icon: roomIcon(unitType),
     applyUrl: unitType.links.apply,
     available,
     gallery: unitType.gallery.map((g) => g.url),
+  }
+}
+
+function wholePropertyRoom(listing: FeedListing): RoomType | null {
+  const offering = listing.whole_property_offering
+  if (!offering) return null
+
+  const rates =
+    offering.rates && offering.rates.length > 0
+      ? offering.rates
+      : [offering.starting_price]
+  const price = choosePrice(rates)
+  if (price === null) return null
+
+  const available = offering.availability === "unavailable" ? 0 : 1
+
+  return {
+    slug: "entire-property",
+    name: "Entire property",
+    sub: listing.type_label ?? "Whole-property rental",
+    features: ["Private use of the whole property"],
+    price: price.amount,
+    billing: price.billing,
+    availabilityLabel: available > 0 ? "Available" : "Not available",
+    icon: "double",
+    applyUrl: listing.links.apply,
+    available,
+    gallery: [],
   }
 }
 
@@ -255,6 +299,25 @@ function locationLine(listing: FeedListing): string {
   const locality = address?.split(",").pop()?.trim()
 
   return [locality, city].filter(Boolean).join(", ") || "Bengaluru"
+}
+
+/** Lowest monthly room price; if no room is priced monthly, the first room's
+ * price with its own period. */
+function startingPrice(rooms: RoomType[]): ChosenPrice | null {
+  const monthly = rooms.filter((r) => isMonthly(r.billing)).map((r) => r.price)
+  if (monthly.length > 0) {
+    return {
+      amount: Math.min(...monthly),
+      billing: { unit: "month", interval: 1 },
+    }
+  }
+  const first = rooms[0]
+  return first
+    ? {
+        amount: first.price,
+        billing: first.billing ?? { unit: "month", interval: 1 },
+      }
+    : null
 }
 
 /**
@@ -271,26 +334,21 @@ export function toProperty(
   const rooms = (listing.unit_types ?? [])
     .map(toRoom)
     .filter((r): r is RoomType => r !== null)
+  const hasRooms = rooms.length > 0
 
-  const wholeProperty = listing.whole_property_offering?.starting_price
-  if (rooms.length === 0 && wholeProperty) {
-    const price = monthlyAmount([wholeProperty])
-    if (price !== null) {
-      rooms.push({
-        name: "Entire property",
-        sub: listing.type_label ?? "Whole-property rental",
-        features: ["Private use", "Managed stay"],
-        price,
-        icon: "double",
-        applyUrl: listing.links.apply,
-        available:
-          listing.whole_property_offering?.availability === "unavailable"
-            ? 0
-            : 1,
-        gallery: [],
-      })
-    }
-  }
+  // Whole-property listings (and hybrids) also offer the entire place.
+  const whole = wholePropertyRoom(listing)
+  if (whole) rooms.push(whole)
+  const wholeProperty = !hasRooms && whole !== null
+
+  const photoAlts: Record<string, string> = {}
+  const collect = (items: GalleryItem[]) =>
+    items.forEach((g) => {
+      const alt = photoAlt(g)
+      if (alt) photoAlts[g.url] = alt
+    })
+  collect(listing.gallery)
+  for (const unitType of listing.unit_types ?? []) collect(unitType.gallery)
 
   const photos = [
     ...listing.gallery.map((g) => g.url),
@@ -302,10 +360,11 @@ export function toProperty(
   const isLadies = LADIES.test(
     [listing.type, listing.type_label, listing.name].filter(Boolean).join(" "),
   )
-  const prices = rooms.map((r) => r.price)
-  const availableUnits =
-    listing.inventory?.available_units ??
-    rooms.reduce((sum, r) => sum + (r.available ?? 0), 0)
+  const from = startingPrice(rooms)
+  const availableUnits = wholeProperty
+    ? (whole?.available ?? 0)
+    : (listing.inventory?.available_units ??
+      rooms.reduce((sum, r) => sum + (r.available ?? 0), 0))
 
   return {
     id: listing.slug,
@@ -315,18 +374,29 @@ export function toProperty(
     address: [listing.location.address, listing.location.city]
       .filter(Boolean)
       .join(", "),
-    price: prices.length > 0 ? Math.min(...prices) : 0,
-    badge: isLadies ? "LADIES ONLY" : "CO-LIVING",
+    price: from?.amount ?? 0,
+    priceBilling: from?.billing,
+    wholeProperty,
+    badge: isLadies
+      ? "LADIES ONLY"
+      : wholeProperty
+        ? "ENTIRE HOME"
+        : "CO-LIVING",
     badgeColor: isLadies ? "bg-[#bb0018]" : "bg-[#434b00]",
     badgeType: isLadies ? "ladies" : "coliving",
     amenities: amenityKeys(listing.amenities).slice(0, 6),
+    amenityList: listing.amenities.map((a) => ({
+      key: amenityKey(a),
+      name: a.name,
+    })),
     image: gallery[0],
     fallbackImage: fallback,
     gallery,
+    photoAlts,
     manager: `${siteName} Team`,
     overview:
       listing.description ??
-      "A thoughtfully managed home with furnished rooms, fast WiFi and a friendly resident community.",
+      "A thoughtfully managed home with furnished rooms and a friendly resident community.",
     rooms,
     applyUrl: listing.links.apply,
     availableUnits,
