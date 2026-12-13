@@ -14,10 +14,15 @@ export type RoomType = {
   features: [string, string]
   price: number
   icon: "single" | "shared" | "double"
+  /** App deep link that starts an application for this room type. */
+  applyUrl?: string
+  available?: number
+  gallery?: string[]
 }
 
 export type Property = {
-  id: number
+  /** Public slug from the app, or "1".."9" for the bundled sample data. */
+  id: string
   name: string
   location: string
   address: string
@@ -27,11 +32,28 @@ export type Property = {
   badgeType: "coliving" | "ladies"
   amenities: string[]
   image: string
+  /** Bundled image used when the app's photo cannot be loaded. */
+  fallbackImage?: string
   gallery: string[]
   manager: string
   overview: string
   rooms: RoomType[]
+  /** App deep link that starts an application for this property. */
+  applyUrl?: string
+  availableUnits?: number
+  /** True when the listing comes from the app's live feed. */
+  live?: boolean
 }
+
+/** Bundled photos used when a live listing has no photos yet. */
+export const fallbackHouseImages = [
+  house1,
+  house2,
+  house3,
+  house4,
+  house5,
+  house6,
+]
 
 export const formatINR = (n: number) => `₹${n.toLocaleString("en-IN")}`
 
@@ -61,7 +83,7 @@ const roomsFor = (base: number): RoomType[] => [
 
 export const properties: Property[] = [
   {
-    id: 1,
+    id: "1",
     name: "The Urban Oasis",
     location: "HSR Layout, Sector 2",
     address: "Sector 2, HSR Layout, Bengaluru",
@@ -69,7 +91,7 @@ export const properties: Property[] = [
     badge: "CO-LIVING",
     badgeColor: "bg-[#434b00]",
     badgeType: "coliving",
-    amenities: ["wifi", "food", "power", "screen"],
+    amenities: ["wifi", "food", "power", "cctv"],
     image: house1,
     gallery: [house1, diningImg, bedroomImg],
     manager: "Rajesh Kumar",
@@ -78,7 +100,7 @@ export const properties: Property[] = [
     rooms: roomsFor(14500),
   },
   {
-    id: 2,
+    id: "2",
     name: "Flora Residences",
     location: "Koramangala 4th Block",
     address: "4th Block, Koramangala, Bengaluru",
@@ -86,7 +108,7 @@ export const properties: Property[] = [
     badge: "LADIES ONLY",
     badgeColor: "bg-[#bb0018]",
     badgeType: "ladies",
-    amenities: ["wifi", "food", "gym", "screen"],
+    amenities: ["wifi", "food", "gym", "cctv"],
     image: house2,
     gallery: [house2, bedroomImg, coworkingImg],
     manager: "Priya Sharma",
@@ -95,7 +117,7 @@ export const properties: Property[] = [
     rooms: roomsFor(12000),
   },
   {
-    id: 3,
+    id: "3",
     name: "The Nexus Hub",
     location: "Indiranagar, 100ft Road",
     address: "100ft Road, Indiranagar, Bengaluru",
@@ -103,7 +125,7 @@ export const properties: Property[] = [
     badge: "CO-LIVING",
     badgeColor: "bg-[#434b00]",
     badgeType: "coliving",
-    amenities: ["wifi", "power", "screen", "cctv"],
+    amenities: ["wifi", "power", "cctv"],
     image: house3,
     gallery: [house3, coworkingImg, diningImg],
     manager: "Arun Menon",
@@ -112,7 +134,7 @@ export const properties: Property[] = [
     rooms: roomsFor(18900),
   },
   {
-    id: 4,
+    id: "4",
     name: "Evolve Living",
     location: "BTM Layout 2nd Stage",
     address: "2nd Stage, BTM Layout, Bengaluru",
@@ -120,7 +142,7 @@ export const properties: Property[] = [
     badge: "CO-LIVING",
     badgeColor: "bg-[#434b00]",
     badgeType: "coliving",
-    amenities: ["wifi", "food", "screen", "building"],
+    amenities: ["wifi", "food", "cctv", "building"],
     image: house4,
     gallery: [house4, bedroomImg, diningImg],
     manager: "Divya Nair",
@@ -129,7 +151,7 @@ export const properties: Property[] = [
     rooms: roomsFor(9500),
   },
   {
-    id: 5,
+    id: "5",
     name: "Serene Heights",
     location: "Whitefield, EPIP Zone",
     address: "EPIP Zone, Whitefield, Bengaluru",
@@ -137,7 +159,7 @@ export const properties: Property[] = [
     badge: "LADIES ONLY",
     badgeColor: "bg-[#bb0018]",
     badgeType: "ladies",
-    amenities: ["wifi", "screen", "laundry", "food"],
+    amenities: ["wifi", "cctv", "laundry", "food"],
     image: house5,
     gallery: [house5, coworkingImg, bedroomImg],
     manager: "Karthik Rao",
@@ -146,7 +168,7 @@ export const properties: Property[] = [
     rooms: roomsFor(15000),
   },
   {
-    id: 6,
+    id: "6",
     name: "Common Ground",
     location: "JP Nagar, 4th Phase",
     address: "4th Phase, JP Nagar, Bengaluru",
@@ -154,7 +176,7 @@ export const properties: Property[] = [
     badge: "CO-LIVING",
     badgeColor: "bg-[#434b00]",
     badgeType: "coliving",
-    amenities: ["wifi", "laundry", "power", "screen"],
+    amenities: ["wifi", "laundry", "power", "cctv"],
     image: house6,
     gallery: [house6, diningImg, coworkingImg],
     manager: "Ananya Iyer",
@@ -163,7 +185,7 @@ export const properties: Property[] = [
     rooms: roomsFor(11800),
   },
   {
-    id: 7,
+    id: "7",
     name: "The Willow House",
     location: "HSR Layout, Bangalore",
     address: "27th Main, HSR Layout, Bengaluru",
@@ -171,7 +193,7 @@ export const properties: Property[] = [
     badge: "CO-LIVING",
     badgeColor: "bg-[#434b00]",
     badgeType: "coliving",
-    amenities: ["wifi", "food", "power", "screen"],
+    amenities: ["wifi", "food", "power", "cctv"],
     image: house1,
     gallery: [house1, bedroomImg, diningImg],
     manager: "Meera Joshi",
@@ -180,7 +202,7 @@ export const properties: Property[] = [
     rooms: roomsFor(18000),
   },
   {
-    id: 8,
+    id: "8",
     name: "Skyline Studios",
     location: "Indiranagar, Bangalore",
     address: "100ft Road, Indiranagar, Bengaluru",
@@ -188,7 +210,7 @@ export const properties: Property[] = [
     badge: "CO-LIVING",
     badgeColor: "bg-[#434b00]",
     badgeType: "coliving",
-    amenities: ["wifi", "power", "screen", "gym"],
+    amenities: ["wifi", "power", "cctv", "gym"],
     image: house2,
     gallery: [house2, coworkingImg, diningImg],
     manager: "Vikram Reddy",
@@ -197,7 +219,7 @@ export const properties: Property[] = [
     rooms: roomsFor(25000),
   },
   {
-    id: 9,
+    id: "9",
     name: "The Heritage Loft",
     location: "Koramangala, Bangalore",
     address: "80ft Road, Koramangala, Bengaluru",
@@ -205,7 +227,7 @@ export const properties: Property[] = [
     badge: "CO-LIVING",
     badgeColor: "bg-[#434b00]",
     badgeType: "coliving",
-    amenities: ["wifi", "food", "screen", "laundry"],
+    amenities: ["wifi", "food", "cctv", "laundry"],
     image: house3,
     gallery: [house3, bedroomImg, coworkingImg],
     manager: "Sana Sheikh",

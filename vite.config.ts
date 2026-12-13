@@ -1,4 +1,9 @@
-import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite"
+import {
+  defineConfig,
+  loadEnv,
+  type HtmlTagDescriptor,
+  type Plugin,
+} from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import path from "node:path"
@@ -9,6 +14,15 @@ import siteConfiguration from "./.figma/make/site.json"
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === "development"
+
+  // A production build must know where the Dozo Stays app lives, or every
+  // listing, image and Book Now link would point at localhost.
+  const appUrl = loadEnv(mode, process.cwd(), "VITE_").VITE_APP_URL
+  if (mode === "production" && !/^https?:\/\/[^/]/.test(appUrl ?? "")) {
+    throw new Error(
+      "VITE_APP_URL must be set to the Dozo Stays app URL for production builds (see .env.production).",
+    )
+  }
 
   return {
     base: process.env.FIGMA_PUBLIC_URL

@@ -10,6 +10,9 @@ import {
 } from "lucide-react"
 import chefFood1 from "./img/Chef served/dosa.png"
 import chefFood2 from "./img/Chef served/dal.png"
+import { applyLink, useCatalog } from "./data/catalog"
+import { FeedImage } from "./components/FeedImage"
+import { appUrl } from "./lib/api"
 
 const img = (id: string, w = 1200) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`
@@ -260,6 +263,12 @@ const values = [
 const AUTOPLAY_MS = 6000
 
 export default function ChefsTable() {
+  const { image, links } = useCatalog()
+  const dish1 = image("kitchen-dish-primary", chefFood1)
+  const dish2 = image("kitchen-dish-secondary", chefFood2)
+  // Menu entries reference the bundled dishes; swap in the app's uploads.
+  const dishImage = (src: string) =>
+    src === chefFood1 ? dish1 : src === chefFood2 ? dish2 : src
   const todayIdx = (new Date().getDay() + 6) % 7
   const [activeDay, setActiveDay] = useState(todayIdx)
   const [animate, setAnimate] = useState(true)
@@ -442,11 +451,12 @@ export default function ChefsTable() {
                         className="group flex flex-col overflow-hidden rounded-[20px] border border-[rgba(251,249,248,0.12)] bg-[rgba(251,249,248,0.05)] transition-all duration-300 hover:-translate-y-1 hover:bg-[rgba(251,249,248,0.08)]"
                       >
                         <div className="relative h-60 overflow-hidden">
-                          <img
+                          <FeedImage
                             alt={meal.name}
                             loading="lazy"
                             className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
-                            src={meal.image}
+                            src={dishImage(meal.image)}
+                            fallback={meal.image}
                           />
                           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(27,28,28,0.45)] via-transparent to-transparent" />
                           <div className="absolute top-4 left-4 flex items-center gap-1.5 rounded-full bg-[#1b1c1c]/90 px-3 py-1.5 backdrop-blur-sm">
@@ -531,7 +541,7 @@ export default function ChefsTable() {
           </div>
 
           <div className="relative w-full flex-1">
-            <div className="pointer-events-none absolute -inset-10 rounded-full bg-[rgba(199,217,44,0.2)] opacity-50 blur-[32px]" />
+            <div className="pointer-events-none absolute -inset-4 lg:-inset-10 rounded-full bg-[rgba(199,217,44,0.2)] opacity-50 blur-[32px]" />
             <div className="relative flex gap-4">
               <div className="flex flex-1 flex-col gap-4 pt-10">
                 <div className="h-56 overflow-hidden rounded-[16px] shadow-[0_8px_32px_-4px_rgba(27,28,28,0.14)]">
@@ -547,7 +557,7 @@ export default function ChefsTable() {
                     alt="Homestyle dosa served at Dozo Stays"
                     loading="lazy"
                     className="h-full w-full object-cover"
-                    src={chefFood1}
+                    src={dish1}
                   />
                 </div>
               </div>
@@ -565,7 +575,7 @@ export default function ChefsTable() {
                     alt="Fresh dal served hot"
                     loading="lazy"
                     className="h-full w-full object-cover"
-                    src={chefFood2}
+                    src={dish2}
                   />
                 </div>
               </div>
@@ -594,9 +604,12 @@ export default function ChefsTable() {
               community, and join us at the Chef's Table.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-              <button className="cursor-pointer rounded-full bg-[#c7d92c] px-10 py-5 font-['Plus_Jakarta_Sans:Regular'] text-lg leading-7 text-[#545d00] shadow-[0_4px_16px_rgba(90,100,0,0.3),0_1px_0_rgba(255,255,255,0.25)_inset] transition-all duration-200 hover:bg-[#d4e832] active:scale-[0.97]">
+              <a
+                href={applyLink(links.apply, "visit")}
+                className="cursor-pointer rounded-full bg-[#c7d92c] px-10 py-5 font-['Plus_Jakarta_Sans:Regular'] text-lg leading-7 text-[#545d00] shadow-[0_4px_16px_rgba(90,100,0,0.3),0_1px_0_rgba(255,255,255,0.25)_inset] transition-all duration-200 hover:bg-[#d4e832] active:scale-[0.97]"
+              >
                 Schedule a Tour
-              </button>
+              </a>
               <button className="cursor-pointer rounded-full bg-[#fbf9f8] px-10 py-5 font-['Plus_Jakarta_Sans:Regular'] text-lg leading-7 text-[#1b1c1c] transition-all duration-200 hover:bg-white active:scale-[0.97]">
                 Explore Stays
               </button>
@@ -672,7 +685,7 @@ export default function ChefsTable() {
                   Terms of Service
                 </a>
                 <a
-                  href="#"
+                  href={appUrl("/login")}
                   className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
                 >
                   Resident Portal

@@ -22,3 +22,7 @@ logs/
 
 # Local Netlify folder
 .netlify
+
+# Keep the documented example env file and the production app URL (public).
+!.env.example
+!.env.production

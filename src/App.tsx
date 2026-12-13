@@ -14,9 +14,10 @@ import ChefsTable from "./ChefsTable"
 import CoLiving from "./CoLiving"
 import About from "./About"
 import Login from "./Login"
-import house1 from "./img/Houses/House1.png"
-import house2 from "./img/Houses/House 2.png"
-import house3 from "./img/Houses/House 3.png"
+import { CatalogProvider, applyLink, useCatalog } from "./data/catalog"
+import { FeedImage } from "./components/FeedImage"
+import { formatINR, type Property } from "./data/properties"
+import { appUrl } from "./lib/api"
 import lifestyle1 from "./img/productive & peace/dining.png"
 import lifestyle2 from "./img/productive & peace/bedroom.png"
 import lifestyle3 from "./img/productive & peace/lock.png"
@@ -30,8 +31,9 @@ import {
   UtensilsCrossed,
   Dumbbell,
   WashingMachine,
-  Palette,
-  Trees,
+  Zap,
+  Monitor,
+  Building2,
   Sparkles,
   ShieldCheck,
   Users,
@@ -87,6 +89,118 @@ const imgIG = `${assetPathPrefix}/eed3b.svg`
 const imgTW = `${assetPathPrefix}/b0b5e.svg`
 const imgSearchIcon = `${assetPathPrefix}/d33dd.svg`
 
+type FeatureMeta = {
+  icon: React.ReactNode
+  label: string
+}
+
+const featureMeta: Record<string, FeatureMeta> = {
+  wifi: {
+    icon: <Wifi className="w-5 h-5 text-[#464834] shrink-0" />,
+    label: "High-speed",
+  },
+  food: {
+    icon: <UtensilsCrossed className="w-5 h-5 text-[#464834] shrink-0" />,
+    label: "Chef-served",
+  },
+  gym: {
+    icon: <Dumbbell className="w-5 h-5 text-[#464834] shrink-0" />,
+    label: "Gym Access",
+  },
+  laundry: {
+    icon: <WashingMachine className="w-5 h-5 text-[#464834] shrink-0" />,
+    label: "Laundry",
+  },
+  power: {
+    icon: <Zap className="w-5 h-5 text-[#464834] shrink-0" />,
+    label: "Power Backup",
+  },
+  screen: {
+    icon: <Monitor className="w-5 h-5 text-[#464834] shrink-0" />,
+    label: "Smart TV",
+  },
+  cctv: {
+    icon: <ShieldCheck className="w-5 h-5 text-[#464834] shrink-0" />,
+    label: "24/7 Security",
+  },
+  building: {
+    icon: <Building2 className="w-5 h-5 text-[#464834] shrink-0" />,
+    label: "Managed",
+  },
+}
+
+function FeaturedCard({
+  property,
+  tag,
+  onOpen,
+}: {
+  property: Property
+  tag?: string
+  onOpen: () => void
+}) {
+  const features = property.amenities.filter((a) => featureMeta[a]).slice(0, 2)
+
+  return (
+    <div
+      data-testid="featured-card"
+      className="group bg-[#fbf9f8] rounded-[12px] overflow-hidden flex flex-col shadow-[0_2px_8px_-2px_rgba(27,28,28,0.06)] hover:shadow-[0_16px_40px_-8px_rgba(27,28,28,0.14)] transition-all duration-300 hover:-translate-y-1"
+    >
+      <div className="relative h-64 overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden">
+          <FeedImage
+            alt={property.name}
+            className="absolute h-full max-w-none top-0 w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            src={property.image}
+            fallback={property.fallbackImage ?? property.image}
+          />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-[rgba(27,28,28,0.08)] to-transparent pointer-events-none" />
+        {tag && (
+          <div className="absolute bg-[#1b1c1c] left-4 top-4 px-3 py-1 rounded-full">
+            <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#fbf9f8] text-xs leading-4">
+              {tag}
+            </p>
+          </div>
+        )}
+        {property.price > 0 && (
+          <div className="absolute bg-[#c7d92c] right-4 top-4 px-3 py-1 rounded-full shadow-[0_1px_4px_rgba(90,100,0,0.15)]">
+            <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#545d00] text-xs leading-4">
+              From {formatINR(property.price)}/mo
+            </p>
+          </div>
+        )}
+      </div>
+      <div className="p-6 flex flex-col flex-1">
+        <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-base leading-6 mb-1">
+          {property.name}
+        </p>
+        <div className="flex gap-1 items-center mb-6">
+          <MapPin className="w-3.5 h-3.5 text-[#464834] shrink-0" />
+          <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-base leading-6">
+            {property.location}
+          </p>
+        </div>
+        <div className="flex gap-4 mb-8 min-h-5">
+          {features.map((key) => (
+            <div key={key} className="flex gap-1.5 items-center">
+              {featureMeta[key].icon}
+              <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-sm leading-5">
+                {featureMeta[key].label}
+              </p>
+            </div>
+          ))}
+        </div>
+        <button
+          onClick={onOpen}
+          className="mt-auto border border-[#1b1c1c] hover:bg-[#1b1c1c] hover:text-[#fbf9f8] rounded-[8px] py-[13px] w-full font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-base leading-6 text-center transition-all duration-200 cursor-pointer"
+        >
+          View Details
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -100,6 +214,7 @@ function AppShell() {
   const [scrolled, setScrolled] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+  const { properties, links, image, status } = useCatalog()
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10)
@@ -190,15 +305,20 @@ function AppShell() {
           </nav>
 
           <div className="flex gap-2 items-center">
-            <button
-              onClick={() => navigate("/login")}
+            <a
+              href={links.login}
+              data-testid="nav-login"
               className="hidden sm:block font-['Plus_Jakarta_Sans:Regular'] text-[#3d3f33] hover:text-[#1b1c1c] text-[14px] leading-5 font-medium px-3 py-2 transition-colors cursor-pointer"
             >
               Login
-            </button>
-            <button className="hidden sm:flex bg-[#cdea2e] hover:bg-[#d8f545] active:scale-[0.97] font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-[14px] leading-5 font-medium px-5 py-2 rounded-full transition-all duration-200 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            </a>
+            <a
+              href={links.apply}
+              data-testid="nav-book"
+              className="hidden sm:flex bg-[#cdea2e] hover:bg-[#d8f545] active:scale-[0.97] font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-[14px] leading-5 font-medium px-5 py-2 rounded-full transition-all duration-200 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+            >
               Book Now
-            </button>
+            </a>
             <button
               aria-label="Menu"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -246,18 +366,18 @@ function AppShell() {
               )
             })}
             <div className="mt-3 pt-3 border-t border-black/[0.06] flex flex-col gap-2">
-              <button
-                onClick={() => {
-                  navigate("/login")
-                  setMobileMenuOpen(false)
-                }}
-                className="w-full font-['Plus_Jakarta_Sans:Regular'] text-[#3d3f33] text-[14px] leading-5 font-medium px-5 py-2.5 rounded-full transition-colors cursor-pointer"
+              <a
+                href={links.login}
+                className="w-full text-center font-['Plus_Jakarta_Sans:Regular'] text-[#3d3f33] text-[14px] leading-5 font-medium px-5 py-2.5 rounded-full transition-colors cursor-pointer"
               >
                 Login
-              </button>
-              <button className="w-full bg-[#cdea2e] hover:bg-[#d8f545] active:scale-[0.97] font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-[14px] leading-5 font-medium px-5 py-2.5 rounded-full transition-all duration-200 cursor-pointer">
+              </a>
+              <a
+                href={links.apply}
+                className="w-full text-center bg-[#cdea2e] hover:bg-[#d8f545] active:scale-[0.97] font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-[14px] leading-5 font-medium px-5 py-2.5 rounded-full transition-all duration-200 cursor-pointer"
+              >
                 Book Now
-              </button>
+              </a>
             </div>
           </nav>
         </div>
@@ -292,13 +412,19 @@ function AppShell() {
                       </p>
                     </div>
                     <div className="flex gap-3 items-center pt-8">
-                      <button className="group flex gap-2 items-center bg-[#cdea2e] hover:bg-[#d8f545] active:scale-[0.97] text-[#1b1c1c] font-medium font-['Plus_Jakarta_Sans:Regular'] text-[15px] leading-5 px-7 py-3.5 rounded-full shadow-[0_6px_20px_-6px_rgba(160,180,0,0.5)] transition-all duration-200 cursor-pointer">
+                      <button
+                        onClick={() => navigate("/stays")}
+                        className="group flex gap-2 items-center bg-[#cdea2e] hover:bg-[#d8f545] active:scale-[0.97] text-[#1b1c1c] font-medium font-['Plus_Jakarta_Sans:Regular'] text-[15px] leading-5 px-7 py-3.5 rounded-full shadow-[0_6px_20px_-6px_rgba(160,180,0,0.5)] transition-all duration-200 cursor-pointer"
+                      >
                         Explore Stays
                         <span className="transition-transform duration-200 group-hover:translate-x-0.5">
                           →
                         </span>
                       </button>
-                      <button className="border border-[#d4d4cf] hover:border-[#1b1c1c] hover:bg-[#1b1c1c] hover:text-white text-[#1b1c1c] font-['Plus_Jakarta_Sans:Regular'] text-[15px] font-medium leading-5 px-7 py-3.5 rounded-full transition-all duration-200 cursor-pointer bg-white">
+                      <button
+                        onClick={() => navigate("/about")}
+                        className="border border-[#d4d4cf] hover:border-[#1b1c1c] hover:bg-[#1b1c1c] hover:text-white text-[#1b1c1c] font-['Plus_Jakarta_Sans:Regular'] text-[15px] font-medium leading-5 px-7 py-3.5 rounded-full transition-all duration-200 cursor-pointer bg-white"
+                      >
                         Our Story
                       </button>
                     </div>
@@ -306,10 +432,12 @@ function AppShell() {
 
                   {/* Right image */}
                   <div className="relative h-[540px] sm:h-[620px] lg:h-[680px] rounded-[16px] overflow-hidden bg-[#eee] shadow-[0_32px_80px_-24px_rgba(0,0,0,0.25)]">
-                    <img
+                    <FeedImage
                       alt="Dozo Stays premium co-living lounge in Bangalore"
                       className="absolute inset-0 h-full w-full object-cover"
-                      src={heroImg}
+                      data-testid="hero-image"
+                      src={image("hero", heroImg)}
+                      fallback={heroImg}
                     />
                     {/* Trust card */}
                     <div className="absolute bottom-5 left-5 right-5 flex gap-3 items-center bg-white rounded-[12px] px-5 py-4 shadow-[0_8px_24px_-4px_rgba(0,0,0,0.12)]">
@@ -375,165 +503,22 @@ function AppShell() {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    {/* Card 1 – The Willow House */}
-                    <div className="group bg-[#fbf9f8] rounded-[12px] overflow-hidden flex flex-col shadow-[0_2px_8px_-2px_rgba(27,28,28,0.06)] hover:shadow-[0_16px_40px_-8px_rgba(27,28,28,0.14)] transition-all duration-300 hover:-translate-y-1">
-                      <div className="relative h-64 overflow-hidden">
-                        <div className="absolute inset-0 overflow-hidden">
-                          <img
-                            alt="The Willow House"
-                            className="absolute h-full max-w-none top-0 w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                            src={house1}
-                          />
-                        </div>
-                        <div className="absolute inset-0 bg-gradient-to-t from-[rgba(27,28,28,0.08)] to-transparent pointer-events-none" />
-                        <div className="absolute bg-[#1b1c1c] left-4 top-4 px-3 py-1 rounded-full">
-                          <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#fbf9f8] text-xs leading-4">
-                            Trending
-                          </p>
-                        </div>
-                        <div className="absolute bg-[#c7d92c] right-4 top-4 px-3 py-1 rounded-full shadow-[0_1px_4px_rgba(90,100,0,0.15)]">
-                          <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#545d00] text-xs leading-4">
-                            From ₹18,000/mo
-                          </p>
-                        </div>
-                      </div>
-                      <div className="p-6 flex flex-col flex-1">
-                        <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-base leading-6 mb-1">
-                          The Willow House
-                        </p>
-                        <div className="flex gap-1 items-center mb-6">
-                          <MapPin className="w-3.5 h-3.5 text-[#464834] shrink-0" />
-                          <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-base leading-6">
-                            HSR Layout, Bangalore
-                          </p>
-                        </div>
-                        <div className="flex gap-4 mb-8">
-                          <div className="flex gap-1.5 items-center">
-                            <Wifi className="w-5 h-5 text-[#464834] shrink-0" />
-                            <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-sm leading-5">
-                              High-speed
-                            </p>
-                          </div>
-                          <div className="flex gap-1.5 items-center">
-                            <UtensilsCrossed className="w-5 h-5 text-[#464834] shrink-0" />
-                            <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-sm leading-5">
-                              Chef-served
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => navigate("/stays/7")}
-                          className="mt-auto border border-[#1b1c1c] hover:bg-[#1b1c1c] hover:text-[#fbf9f8] rounded-[8px] py-[13px] w-full font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-base leading-6 text-center transition-all duration-200 cursor-pointer"
-                        >
-                          View Details
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Card 2 – Skyline Studios */}
-                    <div className="group bg-[#fbf9f8] rounded-[12px] overflow-hidden flex flex-col shadow-[0_2px_8px_-2px_rgba(27,28,28,0.06)] hover:shadow-[0_16px_40px_-8px_rgba(27,28,28,0.14)] transition-all duration-300 hover:-translate-y-1">
-                      <div className="relative h-64 overflow-hidden">
-                        <div className="absolute inset-0 overflow-hidden">
-                          <img
-                            alt="Skyline Studios"
-                            className="absolute h-full max-w-none top-0 w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                            src={house2}
-                          />
-                        </div>
-                        <div className="absolute inset-0 bg-gradient-to-t from-[rgba(27,28,28,0.08)] to-transparent pointer-events-none" />
-                        <div className="absolute bg-[#c7d92c] right-4 top-4 px-3 py-1 rounded-full shadow-[0_1px_4px_rgba(90,100,0,0.15)]">
-                          <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#545d00] text-xs leading-4">
-                            From ₹25,000/mo
-                          </p>
-                        </div>
-                      </div>
-                      <div className="p-6 flex flex-col flex-1">
-                        <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-base leading-6 mb-1">
-                          Skyline Studios
-                        </p>
-                        <div className="flex gap-1 items-center mb-6">
-                          <MapPin className="w-3.5 h-3.5 text-[#464834] shrink-0" />
-                          <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-base leading-6">
-                            Indiranagar, Bangalore
-                          </p>
-                        </div>
-                        <div className="flex gap-4 mb-8">
-                          <div className="flex gap-1.5 items-center">
-                            <Dumbbell className="w-5 h-5 text-[#464834] shrink-0" />
-                            <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-sm leading-5">
-                              Gym Access
-                            </p>
-                          </div>
-                          <div className="flex gap-1.5 items-center">
-                            <WashingMachine className="w-5 h-5 text-[#464834] shrink-0" />
-                            <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-sm leading-5">
-                              In-unit
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => navigate("/stays/8")}
-                          className="mt-auto border border-[#1b1c1c] hover:bg-[#1b1c1c] hover:text-[#fbf9f8] rounded-[8px] py-[13px] w-full font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-base leading-6 text-center transition-all duration-200 cursor-pointer"
-                        >
-                          View Details
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Card 3 – The Heritage Loft */}
-                    <div className="group bg-[#fbf9f8] rounded-[12px] overflow-hidden flex flex-col shadow-[0_2px_8px_-2px_rgba(27,28,28,0.06)] hover:shadow-[0_16px_40px_-8px_rgba(27,28,28,0.14)] transition-all duration-300 hover:-translate-y-1">
-                      <div className="relative h-64 overflow-hidden">
-                        <div className="absolute inset-0 overflow-hidden">
-                          <img
-                            alt="The Heritage Loft"
-                            className="absolute h-full max-w-none top-0 w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                            src={house3}
-                          />
-                        </div>
-                        <div className="absolute inset-0 bg-gradient-to-t from-[rgba(27,28,28,0.08)] to-transparent pointer-events-none" />
-                        <div className="absolute bg-[#1b1c1c] left-4 top-4 px-3 py-1 rounded-full">
-                          <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#fbf9f8] text-xs leading-4">
-                            New Opening
-                          </p>
-                        </div>
-                        <div className="absolute bg-[#c7d92c] right-4 top-4 px-3 py-1 rounded-full shadow-[0_1px_4px_rgba(90,100,0,0.15)]">
-                          <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#545d00] text-xs leading-4">
-                            From ₹15,000/mo
-                          </p>
-                        </div>
-                      </div>
-                      <div className="p-6 flex flex-col flex-1">
-                        <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-base leading-6 mb-1">
-                          The Heritage Loft
-                        </p>
-                        <div className="flex gap-1 items-center mb-6">
-                          <MapPin className="w-3.5 h-3.5 text-[#464834] shrink-0" />
-                          <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-base leading-6">
-                            Koramangala, Bangalore
-                          </p>
-                        </div>
-                        <div className="flex gap-4 mb-8">
-                          <div className="flex gap-1.5 items-center">
-                            <Palette className="w-5 h-5 text-[#464834] shrink-0" />
-                            <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-sm leading-5">
-                              Creative Studio
-                            </p>
-                          </div>
-                          <div className="flex gap-1.5 items-center">
-                            <Trees className="w-5 h-5 text-[#464834] shrink-0" />
-                            <p className="font-['Plus_Jakarta_Sans:Regular'] text-[#464834] text-sm leading-5">
-                              Roof Garden
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => navigate("/stays/9")}
-                          className="mt-auto border border-[#1b1c1c] hover:bg-[#1b1c1c] hover:text-[#fbf9f8] rounded-[8px] py-[13px] w-full font-['Plus_Jakarta_Sans:Regular'] text-[#1b1c1c] text-base leading-6 text-center transition-all duration-200 cursor-pointer"
-                        >
-                          View Details
-                        </button>
-                      </div>
-                    </div>
+                    {status === "loading" &&
+                      [0, 1, 2].map((n) => (
+                        <div
+                          key={n}
+                          aria-hidden="true"
+                          className="h-[460px] rounded-[12px] bg-[#f0eee9] animate-pulse"
+                        />
+                      ))}
+                    {properties.slice(0, 3).map((property, i) => (
+                      <FeaturedCard
+                        key={property.id}
+                        property={property}
+                        tag={i === 0 ? "Trending" : undefined}
+                        onOpen={() => navigate(`/stays/${property.id}`)}
+                      />
+                    ))}
                   </div>
                 </div>
               </section>
@@ -640,20 +625,24 @@ function AppShell() {
                       <div className="flex flex-col gap-4 flex-1 pt-12">
                         <div className="h-72 relative rounded-[16px] overflow-hidden shadow-[0_8px_32px_-4px_rgba(27,28,28,0.14)]">
                           <div className="absolute inset-0 overflow-hidden">
-                            <img
+                            <FeedImage
                               alt=""
                               className="absolute h-full max-w-none top-0 w-full object-cover"
-                              src={lifestyle1}
+                              data-testid="slot-lifestyle-dining"
+                              src={image("lifestyle-dining", lifestyle1)}
+                              fallback={lifestyle1}
                             />
                           </div>
                           <div className="absolute inset-0 bg-gradient-to-t from-[rgba(27,28,28,0.08)] to-transparent pointer-events-none" />
                         </div>
                         <div className="h-48 relative rounded-[16px] overflow-hidden shadow-[0_8px_32px_-4px_rgba(27,28,28,0.14)]">
                           <div className="absolute inset-0 overflow-hidden">
-                            <img
+                            <FeedImage
                               alt=""
                               className="absolute h-full max-w-none top-0 w-full object-cover"
-                              src={lifestyle2}
+                              data-testid="slot-lifestyle-bedroom"
+                              src={image("lifestyle-bedroom", lifestyle2)}
+                              fallback={lifestyle2}
                             />
                           </div>
                           <div className="absolute inset-0 bg-gradient-to-t from-[rgba(27,28,28,0.08)] to-transparent pointer-events-none" />
@@ -662,20 +651,24 @@ function AppShell() {
                       <div className="flex flex-col gap-4 flex-1 pb-12">
                         <div className="h-56 relative rounded-[16px] overflow-hidden shadow-[0_8px_32px_-4px_rgba(27,28,28,0.14)]">
                           <div className="absolute inset-0 overflow-hidden">
-                            <img
+                            <FeedImage
                               alt=""
                               className="absolute h-full max-w-none top-0 w-full object-cover"
-                              src={lifestyle3}
+                              data-testid="slot-lifestyle-security"
+                              src={image("lifestyle-security", lifestyle3)}
+                              fallback={lifestyle3}
                             />
                           </div>
                           <div className="absolute inset-0 bg-gradient-to-t from-[rgba(27,28,28,0.08)] to-transparent pointer-events-none" />
                         </div>
                         <div className="h-64 relative rounded-[16px] overflow-hidden shadow-[0_8px_32px_-4px_rgba(27,28,28,0.14)]">
                           <div className="absolute inset-0 overflow-hidden">
-                            <img
+                            <FeedImage
                               alt=""
                               className="absolute h-full max-w-none top-0 w-full object-cover"
-                              src={lifestyle4}
+                              data-testid="slot-lifestyle-coworking"
+                              src={image("lifestyle-coworking", lifestyle4)}
+                              fallback={lifestyle4}
                             />
                           </div>
                           <div className="absolute inset-0 bg-gradient-to-t from-[rgba(27,28,28,0.08)] to-transparent pointer-events-none" />
@@ -730,10 +723,12 @@ function AppShell() {
                         <div className="bg-[rgba(251,249,248,0.05)] flex gap-4 items-start p-4 rounded-[12px] w-full">
                           <div className="relative rounded-[8px] overflow-hidden shrink-0 w-20 h-20">
                             <div className="absolute inset-0 overflow-hidden">
-                              <img
+                              <FeedImage
                                 alt="Ghee Roast Masala Dosa"
                                 className="absolute h-full max-w-none top-0 w-full object-cover"
-                                src={chefFood1}
+                                data-testid="slot-kitchen-dish-primary"
+                                src={image("kitchen-dish-primary", chefFood1)}
+                                fallback={chefFood1}
                               />
                             </div>
                           </div>
@@ -760,10 +755,12 @@ function AppShell() {
                         <div className="bg-[rgba(251,249,248,0.05)] flex gap-4 items-start p-4 rounded-[12px] w-full">
                           <div className="relative rounded-[8px] overflow-hidden shrink-0 w-20 h-20">
                             <div className="absolute inset-0 overflow-hidden">
-                              <img
+                              <FeedImage
                                 alt="Homestyle Dal Tadka"
                                 className="absolute h-full max-w-none top-0 w-full object-cover"
-                                src={chefFood2}
+                                data-testid="slot-kitchen-dish-secondary"
+                                src={image("kitchen-dish-secondary", chefFood2)}
+                                fallback={chefFood2}
                               />
                             </div>
                           </div>
@@ -806,10 +803,12 @@ function AppShell() {
                       {/* Banner with quote */}
                       <div className="relative h-[155px] rounded-[16px] overflow-hidden shadow-[0_8px_24px_-4px_rgba(0,0,0,0.35)]">
                         <div className="absolute inset-0 overflow-hidden">
-                          <img
+                          <FeedImage
                             alt="Kitchen"
                             className="absolute h-full max-w-none top-0 w-full object-cover"
-                            src={chefBanner}
+                            data-testid="slot-kitchen-banner"
+                            src={image("kitchen-banner", chefBanner)}
+                            fallback={chefBanner}
                           />
                         </div>
                         <div className="absolute inset-0 bg-gradient-to-t from-[rgba(27,28,28,0.8)] to-[rgba(27,28,28,0)] flex items-end p-8">
@@ -951,9 +950,13 @@ function AppShell() {
                     </p>
                   </div>
                   <div className="relative flex gap-4 items-center pt-4 flex-wrap justify-center">
-                    <button className="relative bg-[#c7d92c] hover:bg-[#d4e832] active:scale-[0.97] text-[#545d00] font-['Plus_Jakarta_Sans:Regular'] text-lg leading-7 px-10 py-5 rounded-full shadow-[0_4px_16px_rgba(90,100,0,0.3),0_1px_0_rgba(255,255,255,0.25)_inset] transition-all duration-200 cursor-pointer">
+                    <a
+                      href={applyLink(links.apply, "visit")}
+                      data-testid="schedule-tour"
+                      className="relative bg-[#c7d92c] hover:bg-[#d4e832] active:scale-[0.97] text-[#545d00] font-['Plus_Jakarta_Sans:Regular'] text-lg leading-7 px-10 py-5 rounded-full shadow-[0_4px_16px_rgba(90,100,0,0.3),0_1px_0_rgba(255,255,255,0.25)_inset] transition-all duration-200 cursor-pointer"
+                    >
                       Schedule a Tour
-                    </button>
+                    </a>
                     <button className="bg-[#fbf9f8] hover:bg-white active:scale-[0.97] text-[#1b1c1c] font-['Plus_Jakarta_Sans:Regular'] text-lg leading-7 px-10 py-5 rounded-full transition-all duration-200 cursor-pointer">
                       Call an Agent
                     </button>
@@ -1039,7 +1042,7 @@ function AppShell() {
                           Terms of Service
                         </a>
                         <a
-                          href="#"
+                          href={appUrl("/login")}
                           className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
                         >
                           Resident Portal
@@ -1115,9 +1118,11 @@ function AppShell() {
 
 export default function App() {
   return (
-    <HashRouter>
-      <ScrollToTop />
-      <AppShell />
-    </HashRouter>
+    <CatalogProvider>
+      <HashRouter>
+        <ScrollToTop />
+        <AppShell />
+      </HashRouter>
+    </CatalogProvider>
   )
 }

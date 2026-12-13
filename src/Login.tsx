@@ -1,5 +1,7 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
+import { useCatalog } from "./data/catalog"
+import { appUrl } from "./lib/api"
 
 const card1Img =
   "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=400&q=80"
@@ -13,59 +15,9 @@ type Tab = "signin" | "signup"
 export default function Login() {
   const navigate = useNavigate()
   const [tab, setTab] = useState<Tab>("signin")
-  const [fullName, setFullName] = useState("")
-  const [email, setEmail] = useState("")
-  const [mobile, setMobile] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
-  const [googleLoading, setGoogleLoading] = useState(false)
-
+  const { links } = useCatalog()
   const isSignup = tab === "signup"
-
-  const switchTab = (t: Tab) => {
-    setTab(t)
-    setError(null)
-    setSuccess(null)
-  }
-
-  const shake = (msg: string) => {
-    setError(msg)
-    setSuccess(null)
-    setTimeout(() => setError(null), 2500)
-  }
-
-  const handleSubmit = () => {
-    if (!mobile || mobile.length < 10) {
-      shake("Enter a valid 10-digit mobile number")
-      return
-    }
-    if (isSignup) {
-      if (!fullName.trim()) {
-        shake("Please enter your full name")
-        return
-      }
-      if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) {
-        shake("Please enter a valid email address")
-        return
-      }
-      setSuccess("Account created ✓")
-      setError(null)
-    } else {
-      setSuccess("OTP sent ✓")
-      setError(null)
-    }
-    setTimeout(() => setSuccess(null), 2500)
-  }
-
-  const handleGoogle = () => {
-    if (googleLoading) return
-    setGoogleLoading(true)
-    setTimeout(() => setGoogleLoading(false), 1500)
-  }
-
-  const inputClass = `w-full rounded-[12px] border bg-white px-4 py-4 font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 text-[#1b1c1c] outline-none transition-colors duration-200 placeholder:text-[#6b7280] focus:border-[#c7d92c] ${
-    error ? "border-[#ef4444]" : "border-[#c8c8b4]"
-  }`
+  const switchTab = (t: Tab) => setTab(t)
 
   return (
     <div className="min-h-screen bg-[#fbf9f8] pt-16">
@@ -191,140 +143,20 @@ export default function Login() {
               </button>
             </div>
 
-            {/* Fields */}
-            <div className="flex flex-col gap-4.5">
-              {isSignup && (
-                <>
-                  <div className="flex flex-col gap-1.5">
-                    <label
-                      className="font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 text-[#474839]"
-                      htmlFor="full-name"
-                    >
-                      Full Name
-                    </label>
-                    <input
-                      id="full-name"
-                      type="text"
-                      placeholder="Enter your full name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label
-                      className="font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 text-[#474839]"
-                      htmlFor="email"
-                    >
-                      Email Address
-                    </label>
-                    <input
-                      id="email"
-                      type="email"
-                      placeholder="Enter your email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className={inputClass}
-                    />
-                  </div>
-                </>
-              )}
-
-              <div className="flex flex-col gap-1.5">
-                <label
-                  className="font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 text-[#474839]"
-                  htmlFor="mobile"
-                >
-                  Mobile Number
-                </label>
-                <div
-                  className={`flex items-center overflow-hidden rounded-[12px] border bg-white transition-colors duration-200 focus-within:border-[#c7d92c] ${
-                    error ? "border-[#ef4444]" : "border-[#c8c8b4]"
-                  }`}
-                >
-                  <div className="flex shrink-0 items-center gap-2 px-4 py-4">
-                    <span className="text-lg">🇮🇳</span>
-                    <span className="border-r border-[#c8c8b4] pr-2.5 font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 text-[#1b1c1c]">
-                      +91
-                    </span>
-                  </div>
-                  <input
-                    id="mobile"
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    placeholder="Enter mobile number"
-                    value={mobile}
-                    onChange={(e) =>
-                      setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))
-                    }
-                    className="flex-1 border-none bg-transparent px-3 py-4 font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 text-[#1b1c1c] outline-none placeholder:text-[#6b7280]"
-                  />
-                </div>
-              </div>
-
-              {error && (
-                <p className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#ef4444]">
-                  {error}
-                </p>
-              )}
-
-              <button
-                onClick={handleSubmit}
-                className={`w-full cursor-pointer rounded-full px-4 py-4 font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 font-bold tracking-[0.4px] text-white uppercase transition-opacity duration-200 hover:opacity-90 ${
-                  success
-                    ? "bg-[linear-gradient(135deg,#8faa00_0%,#e8a070_100%)]"
-                    : "bg-[linear-gradient(135deg,#c7d92c_0%,#ffc29a_100%)]"
-                }`}
+            {/* Accounts live in the Dozo Stays app: send people there. */}
+            <div className="flex flex-col gap-4">
+              <p className="font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 text-[#474839]">
+                {isSignup
+                  ? "Pick a stay, share your details and pay the booking fee. Our team reviews your application and sets up your resident account."
+                  : "Residents and staff sign in to the Dozo Stays app to pay rent, raise maintenance requests and manage their stay."}
+              </p>
+              <a
+                href={isSignup ? links.apply : links.login}
+                data-testid={isSignup ? "login-apply" : "login-continue"}
+                className="w-full text-center cursor-pointer rounded-full px-4 py-4 font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 font-bold tracking-[0.4px] text-white uppercase transition-opacity duration-200 hover:opacity-90 bg-[linear-gradient(135deg,#c7d92c_0%,#ffc29a_100%)]"
               >
-                {success ? success : isSignup ? "Create Account" : "Send OTP"}
-              </button>
-
-              {/* OR divider */}
-              <div className="flex items-center">
-                <div className="h-px flex-1 bg-[#c8c8b4]" />
-                <span className="px-4 font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 tracking-[1.6px] whitespace-nowrap text-[#474839] uppercase">
-                  Or continue with
-                </span>
-                <div className="h-px flex-1 bg-[#c8c8b4]" />
-              </div>
-
-              {/* Google */}
-              <button
-                onClick={handleGoogle}
-                className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-[#c8c8b4] bg-white px-4 py-[15px] font-['Plus_Jakarta_Sans:Regular'] text-base leading-6 text-[#1b1c1c] shadow-[0_4px_20px_-2px_rgba(27,28,28,0.05)] transition-colors duration-200 hover:bg-[#f9f9f9]"
-              >
-                {googleLoading ? (
-                  "Redirecting…"
-                ) : (
-                  <>
-                    <svg
-                      className="h-5 w-5 shrink-0"
-                      viewBox="0 0 48 48"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        fill="#EA4335"
-                        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-                      />
-                      <path
-                        fill="#4285F4"
-                        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-                      />
-                      <path
-                        fill="#FBBC05"
-                        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-                      />
-                      <path
-                        fill="#34A853"
-                        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-                      />
-                      <path fill="none" d="M0 0h48v48H0z" />
-                    </svg>
-                    Continue with Google
-                  </>
-                )}
-              </button>
+                {isSignup ? "Apply for a Stay" : "Continue to Sign In"}
+              </a>
             </div>
 
             {/* Form footer */}
@@ -419,7 +251,7 @@ export default function Login() {
                   Terms of Service
                 </a>
                 <a
-                  href="#"
+                  href={appUrl("/login")}
                   className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
                 >
                   Resident Portal

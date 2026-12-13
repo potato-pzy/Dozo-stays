@@ -8,6 +8,7 @@ import {
   MapPin,
   Quote,
 } from "lucide-react"
+import { appUrl } from "./lib/api"
 
 const img = (id: string, w = 1200) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`
@@ -279,7 +280,7 @@ export default function About() {
           </div>
 
           <div className="relative w-full flex-1">
-            <div className="pointer-events-none absolute -inset-10 rounded-full bg-[rgba(199,217,44,0.2)] opacity-50 blur-[32px]" />
+            <div className="pointer-events-none absolute -inset-4 lg:-inset-10 rounded-full bg-[rgba(199,217,44,0.2)] opacity-50 blur-[32px]" />
             <div className="relative flex gap-4">
               <div className="flex flex-1 flex-col gap-4 pt-10">
                 <div className="h-56 overflow-hidden rounded-[16px] shadow-[0_8px_32px_-4px_rgba(27,28,28,0.14)]">
@@ -452,7 +453,7 @@ export default function About() {
       </section>
 
       {/* ─── Principles band ─── */}
-      <section className="bg-[#1b1c1c] px-6 py-20 lg:px-10 lg:py-24">
+      <section className="overflow-hidden bg-[#1b1c1c] px-6 py-20 lg:px-10 lg:py-24">
         <div className="relative mx-auto flex max-w-[1280px] flex-col gap-12">
           <div className="pointer-events-none absolute top-0 left-1/2 h-[180px] w-[600px] -translate-x-1/2 bg-[rgba(199,217,44,0.06)] blur-[80px]" />
           <div className="relative flex flex-col items-center gap-4 text-center">
@@ -594,7 +595,7 @@ export default function About() {
                   Terms of Service
                 </a>
                 <a
-                  href="#"
+                  href={appUrl("/login")}
                   className="font-['Plus_Jakarta_Sans:Regular'] text-sm leading-5 text-[#9a9b93] transition-colors duration-200 hover:text-[#fbf9f8]"
                 >
                   Resident Portal

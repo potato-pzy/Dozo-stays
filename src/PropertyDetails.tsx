@@ -25,8 +25,12 @@ import {
   VolumeX,
   PawPrint,
   Coffee,
+  Monitor,
 } from "lucide-react"
-import { properties, formatINR } from "./data/properties"
+import { formatINR } from "./data/properties"
+import { applyLink, useCatalog } from "./data/catalog"
+import { FeedImage } from "./components/FeedImage"
+import { appUrl } from "./lib/api"
 
 const tabs = [
   "Overview",
@@ -57,9 +61,9 @@ const amenityMeta: Record<string, {
     desc: "Uninterrupted supply, always",
   },
   screen: {
-    icon: <ShieldCheck size={20} />,
-    label: "CCTV Security",
-    desc: "Monitored common areas",
+    icon: <Monitor size={20} />,
+    label: "Smart TV",
+    desc: "Streaming-ready screen",
   },
   gym: {
     icon: <Dumbbell size={20} />,
@@ -140,7 +144,8 @@ const nearby = [
 
 export default function PropertyDetails() {
   const { id } = useParams()
-  const property = properties.find((p) => String(p.id) === id)
+  const { properties, status, links } = useCatalog()
+  const property = properties.find((p) => p.id === id)
 
   const [activeTab, setActiveTab] = useState<typeof tabs[number]>("Overview")
   const [selectedRoom, setSelectedRoom] = useState(0)
@@ -149,10 +154,28 @@ export default function PropertyDetails() {
   const [mainPhoto, setMainPhoto] = useState(0)
   const [lightbox, setLightbox] = useState(false)
 
-  if (!property) return <Navigate to="/stays" replace />
+  if (!property) {
+    // Live slugs only exist once the feed has loaded.
+    if (status === "loading") {
+      return (
+        <div className="min-h-screen bg-[#fcfaed] pt-32 text-center text-[#474839]">
+          Loading stay…
+        </div>
+      )
+    }
+    return <Navigate to="/stays" replace />
+  }
 
-  const bookingPrice = property.rooms[selectedRoom].price
+  const room = property.rooms[Math.min(selectedRoom, property.rooms.length - 1)]
+  const bookingPrice = room?.price ?? property.price
+  const bookUrl = room?.applyUrl ?? property.applyUrl ?? links.apply
+  const visitUrl = applyLink(property.applyUrl ?? links.apply, "visit")
+  const hasBeds =
+    property.availableUnits === undefined || property.availableUnits > 0
+  // Illustrative figures only fit the bundled sample stays; the app does not
+  // publish an advance amount or nearby places, so live listings omit them.
   const advance = Math.round((bookingPrice * 0.35) / 100) * 100
+  const visibleTabs = tabs.filter((tab) => !(property.live && tab === "Nearby"))
   const initials = property.manager
     .split(" ")
     .map((w) => w[0])
@@ -186,8 +209,10 @@ export default function PropertyDetails() {
         {/* Gallery */}
         <div className="flex flex-col md:flex-row gap-4 h-auto md:h-[420px] lg:h-[480px]">
           <div className="relative rounded-xl overflow-hidden flex-none w-full md:w-[65%] h-[280px] md:h-full shrink-0">
-            <img
-              src={property.gallery[mainPhoto]}
+            <FeedImage
+              data-testid="detail-main-photo"
+              src={property.gallery[mainPhoto] ?? property.image}
+              fallback={property.fallbackImage ?? property.image}
               alt={`${property.name} exterior`}
               className="w-full h-full object-cover"
             />
@@ -200,8 +225,9 @@ export default function PropertyDetails() {
                 onClick={() => setMainPhoto(property.gallery.indexOf(src))}
                 className="relative flex-1 rounded-xl overflow-hidden cursor-pointer group min-w-0"
               >
-                <img
+                <FeedImage
                   src={src}
+                  fallback={property.fallbackImage ?? property.image}
                   alt={`${property.name} interior`}
                   className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                 />
@@ -230,7 +256,7 @@ export default function PropertyDetails() {
         {/* Content area */}
         <div className="flex flex-col lg:flex-row gap-12 items-start pt-4">
           {/* Left */}
-          <div className="flex-1 flex flex-col gap-6 min-w-0">
+          <div className="w-full flex-1 flex flex-col gap-6 min-w-0">
             <div>
               <div className="flex gap-3 items-center mb-2 flex-wrap">
                 <span
@@ -246,7 +272,7 @@ export default function PropertyDetails() {
                 </span>
                 <span className="flex items-center gap-1.5 text-[#bb0018] text-base">
                   <span className="w-2 h-2 bg-[#bb0018] rounded-full shrink-0" />
-                  Beds Available
+                  {hasBeds ? "Beds Available" : "Fully Booked"}
                 </span>
               </div>
               <div className="text-base text-[#1c1c15] mb-2">
@@ -263,7 +289,7 @@ export default function PropertyDetails() {
               className="flex gap-8 border-b border-[#c8c8b4] overflow-x-auto"
               role="tablist"
             >
-              {tabs.map((tab) => (
+              {visibleTabs.map((tab) => (
                 <button
                   key={tab}
                   role="tab"
@@ -296,7 +322,8 @@ export default function PropertyDetails() {
                 <div className="flex flex-col md:flex-row gap-6">
                   {property.rooms.map((room, i) => (
                     <div
-                      key={room.name}
+                      key={`${room.name}-${i}`}
+                      data-testid="room-card"
                       className={`flex-1 bg-[#f6f4e8] border rounded-xl p-6 flex flex-col justify-between shadow-[0_4px_20px_-2px_rgba(27,28,28,0.05)] min-w-0 transition-colors ${
                         selectedRoom === i
                           ? "border-[#434b00]"
@@ -363,6 +390,8 @@ export default function PropertyDetails() {
                   return (
                     <div
                       key={a}
+                      data-testid="detail-amenity"
+                      data-amenity={a}
                       className="flex items-center gap-4 bg-[#f6f4e8] border border-[rgba(200,200,180,0.3)] rounded-xl p-5"
                     >
                       <div className="w-12 h-12 rounded-full bg-[rgba(67,75,0,0.1)] flex items-center justify-center text-[#434b00] shrink-0">
@@ -449,7 +478,7 @@ export default function PropertyDetails() {
             )}
 
             {/* Nearby */}
-            {activeTab === "Nearby" && (
+            {activeTab === "Nearby" && !property.live && (
               <div className="flex flex-col gap-3 pt-2">
                 {nearby.map((n) => (
                   <div
@@ -474,9 +503,11 @@ export default function PropertyDetails() {
                 {formatINR(bookingPrice)}
               </span>
               <span className="text-base text-[#474839] pb-1">/mo</span>
-              <span className="ml-auto bg-[#eae8dd] rounded px-2 py-1 text-[10px] font-bold text-[#474839] uppercase">
-                {formatINR(advance)} ADVANCE
-              </span>
+              {!property.live && (
+                <span className="ml-auto bg-[#eae8dd] rounded px-2 py-1 text-[10px] font-bold text-[#474839] uppercase">
+                  {formatINR(advance)} ADVANCE
+                </span>
+              )}
             </div>
 
             <div className="flex bg-[#f0eee2] rounded-full p-1">
@@ -519,12 +550,20 @@ export default function PropertyDetails() {
               </span>
             </div>
 
-            <button className="flex items-center justify-center p-4 rounded-full bg-gradient-to-br from-[#c7d92c] to-[#ffc29a] text-white text-base font-bold cursor-pointer shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1)] hover:opacity-90 transition-opacity">
+            <a
+              href={bookUrl}
+              data-testid="detail-book"
+              className="flex items-center justify-center p-4 rounded-full bg-gradient-to-br from-[#c7d92c] to-[#ffc29a] text-white text-base font-bold cursor-pointer shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1)] hover:opacity-90 transition-opacity"
+            >
               Book Now
-            </button>
-            <button className="flex items-center justify-center p-4 rounded-full border-2 border-[#434b00] bg-transparent text-[#434b00] text-base font-bold cursor-pointer hover:bg-[rgba(67,75,0,0.06)] transition-colors">
+            </a>
+            <a
+              href={visitUrl}
+              data-testid="detail-visit"
+              className="flex items-center justify-center p-4 rounded-full border-2 border-[#434b00] bg-transparent text-[#434b00] text-base font-bold cursor-pointer hover:bg-[rgba(67,75,0,0.06)] transition-colors"
+            >
               Schedule a Visit
-            </button>
+            </a>
 
             <div className="flex items-center gap-4 pt-6 border-t border-[#c8c8b4]">
               <div className="w-12 h-12 rounded-full overflow-hidden shrink-0 bg-[#434b00] text-[#d4e177] flex items-center justify-center font-bold text-base">
@@ -633,7 +672,7 @@ export default function PropertyDetails() {
                   Terms of Service
                 </a>
                 <a
-                  href="#"
+                  href={appUrl("/login")}
                   className="font-['Plus_Jakarta_Sans:Regular'] text-[#9a9b93] hover:text-[#fbf9f8] text-sm leading-5 transition-colors duration-200"
                 >
                   Resident Portal
@@ -714,9 +753,10 @@ export default function PropertyDetails() {
             onClick={(e) => e.stopPropagation()}
           >
             {property.gallery.map((src, i) => (
-              <img
+              <FeedImage
                 key={src + i}
                 src={src}
+                fallback={property.fallbackImage ?? property.image}
                 alt={`${property.name} photo ${i + 1}`}
                 className="w-full h-64 object-cover rounded-xl"
               />
