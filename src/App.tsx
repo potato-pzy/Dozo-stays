@@ -13,7 +13,6 @@ import PropertyDetails from "./PropertyDetails"
 import ChefsTable from "./ChefsTable"
 import CoLiving from "./CoLiving"
 import About from "./About"
-import Login from "./Login"
 import { CatalogProvider, applyLink, useCatalog } from "./data/catalog"
 import { FeedImage } from "./components/FeedImage"
 import { formatINR, perSuffix, type Property } from "./data/properties"
@@ -1038,10 +1037,26 @@ function AppShell() {
         <Route path="/chefs-table" element={<ChefsTable />} />
         <Route path="/co-living" element={<CoLiving />} />
         <Route path="/about" element={<About />} />
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<RedirectToAppLogin />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
+  )
+}
+
+/** Old #/login links go straight to the app's own login screen. */
+function RedirectToAppLogin() {
+  useEffect(() => {
+    window.location.replace(appUrl("/login"))
+  }, [])
+
+  return (
+    <p className="p-10 text-center text-[#3d3f33]">
+      Taking you to the login page…{" "}
+      <a className="underline" href={appUrl("/login")}>
+        Continue
+      </a>
+    </p>
   )
 }
 
