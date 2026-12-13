@@ -311,6 +311,7 @@ export function toProperty(
     id: listing.slug,
     name: listing.name,
     location: locationLine(listing),
+    city: listing.location.city ?? "",
     address: [listing.location.address, listing.location.city]
       .filter(Boolean)
       .join(", "),

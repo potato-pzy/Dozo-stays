@@ -25,6 +25,8 @@ export type Property = {
   id: string
   name: string
   location: string
+  /** City for the Location filter. */
+  city: string
   address: string
   price: number
   badge: string
@@ -86,6 +88,7 @@ export const properties: Property[] = [
     id: "1",
     name: "The Urban Oasis",
     location: "HSR Layout, Sector 2",
+    city: "Bangalore",
     address: "Sector 2, HSR Layout, Bengaluru",
     price: 14500,
     badge: "CO-LIVING",
@@ -103,6 +106,7 @@ export const properties: Property[] = [
     id: "2",
     name: "Flora Residences",
     location: "Koramangala 4th Block",
+    city: "Bangalore",
     address: "4th Block, Koramangala, Bengaluru",
     price: 12000,
     badge: "LADIES ONLY",
@@ -120,6 +124,7 @@ export const properties: Property[] = [
     id: "3",
     name: "The Nexus Hub",
     location: "Indiranagar, 100ft Road",
+    city: "Bangalore",
     address: "100ft Road, Indiranagar, Bengaluru",
     price: 18900,
     badge: "CO-LIVING",
@@ -137,6 +142,7 @@ export const properties: Property[] = [
     id: "4",
     name: "Evolve Living",
     location: "BTM Layout 2nd Stage",
+    city: "Bangalore",
     address: "2nd Stage, BTM Layout, Bengaluru",
     price: 9500,
     badge: "CO-LIVING",
@@ -154,6 +160,7 @@ export const properties: Property[] = [
     id: "5",
     name: "Serene Heights",
     location: "Whitefield, EPIP Zone",
+    city: "Bangalore",
     address: "EPIP Zone, Whitefield, Bengaluru",
     price: 15000,
     badge: "LADIES ONLY",
@@ -171,6 +178,7 @@ export const properties: Property[] = [
     id: "6",
     name: "Common Ground",
     location: "JP Nagar, 4th Phase",
+    city: "Bangalore",
     address: "4th Phase, JP Nagar, Bengaluru",
     price: 11800,
     badge: "CO-LIVING",
@@ -188,6 +196,7 @@ export const properties: Property[] = [
     id: "7",
     name: "The Willow House",
     location: "HSR Layout, Bangalore",
+    city: "Bangalore",
     address: "27th Main, HSR Layout, Bengaluru",
     price: 18000,
     badge: "CO-LIVING",
@@ -205,6 +214,7 @@ export const properties: Property[] = [
     id: "8",
     name: "Skyline Studios",
     location: "Indiranagar, Bangalore",
+    city: "Bangalore",
     address: "100ft Road, Indiranagar, Bengaluru",
     price: 25000,
     badge: "CO-LIVING",
@@ -222,6 +232,7 @@ export const properties: Property[] = [
     id: "9",
     name: "The Heritage Loft",
     location: "Koramangala, Bangalore",
+    city: "Bangalore",
     address: "80ft Road, Koramangala, Bengaluru",
     price: 15000,
     badge: "CO-LIVING",

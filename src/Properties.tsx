@@ -113,8 +113,7 @@ const availabilityOptions: [Availability, string][] = [
 const roundDown = (n: number) => Math.floor(n / PRICE_STEP) * PRICE_STEP
 const roundUp = (n: number) => Math.ceil(n / PRICE_STEP) * PRICE_STEP
 
-/** City part of a stay's location line ("Koramangala, Bengaluru"). */
-const cityOf = (p: Property) => p.location.split(",").pop()?.trim() ?? ""
+const cityOf = (p: Property) => p.city
 
 /** Stays the visitor hearted, kept in this browser. */
 function useSavedStays(): [Set<string>, (id: string) => void] {
